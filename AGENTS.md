@@ -41,6 +41,7 @@ Si une demande vous oblige à sortir de ce périmètre, par exemple changer un c
 | `tools/build.js`, `package.json`, `package-lock.json` | Outils de build de distribution (côté propriétaire) |
 | `AGENTS.md`, `README.md`, `LICENSE`, `.gitignore` | Documentation et configuration tenues par le propriétaire |
 | `.github/workflows/*` | Intégration continue et déploiement (GitHub Actions) |
+| `manifest.webmanifest`, `sw.js`, `noctiloom-pwa.js`, `icons/` | Installation du jeu sur la plateforme Noctiloom Studio (voir `docs/NOCTILOOM-PLATEFORME.md`). Dans `index.html`, ne retirez ni le lien vers le manifest ni la ligne `<script src="noctiloom-pwa.js">` |
 
 Les dossiers `dist/` (sortie du build) et `node_modules/` (dépendances de build) sont générés, jamais versionnés : ne les touchez pas. La partie **source** du jeu reste sans dépendance et jouable en ouvrant `index.html` : l'interdiction d'outil de build ci-dessous s'applique à cette source, pas au build de distribution du propriétaire.
 
@@ -215,7 +216,7 @@ Pas de création d'objets lourds à chaque image : préparez les sprites à l'av
 
 Deux chemins coexistent, volontairement différents :
 
-- **GitHub Pages** (`.github/workflows/pages.yml`) publie la **source telle quelle** (`index.html`, `css/`, `js/`, `assets/`) à chaque mise à jour de `main` : c'est la version jouable en ligne.
+- **GitHub Pages** (`.github/workflows/pages.yml`) publie la **source telle quelle** (`index.html`, `css/`, `js/`, `assets/`, ainsi que les fichiers d'installation `manifest.webmanifest`, `sw.js`, `noctiloom-pwa.js` et `icons/`) à chaque mise à jour de `main` : c'est la version jouable en ligne, présentée dans la boutique de Noctiloom Studio (https://noctiloom-studio.github.io). Tout nouveau fichier ou dossier à la racine doit être ajouté aux lignes `cp` de ce workflow. Détails : `docs/NOCTILOOM-PLATEFORME.md`.
 - **`tools/build.js`** (`npm run build`) produit un dossier `dist/` **minifié et obfusqué** (les scripts réunis en un seul `js/app.min.js`), destiné à un hébergement manuel (itch.io, etc.). `dist/` et `node_modules/` ne sont pas versionnés.
 
 L'obfuscation rend le build pénible à lire mais **ne protège pas la licence** : le code d'un jeu web est toujours téléchargé par le navigateur, et la source reste de toute façon lisible dans ce dépôt public. Les conditions d'utilisation sont dans `LICENSE`.

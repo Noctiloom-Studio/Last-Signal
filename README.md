@@ -8,7 +8,7 @@
 <p align="center"><em>Quelque part, au-delà des étoiles, quelqu'un attend encore votre signal.</em></p>
 
 <p align="center">
-  <a href="https://vaekiel.github.io/Last-Signal/"><img src="https://img.shields.io/badge/▶_JOUER-EN_LIGNE-62d5f5?style=for-the-badge&labelColor=0c1628" alt="Jouer gratuitement à Last Signal"></a>
+  <a href="https://noctiloom-studio.github.io/Last-Signal/"><img src="https://img.shields.io/badge/▶_JOUER-EN_LIGNE-62d5f5?style=for-the-badge&labelColor=0c1628" alt="Jouer gratuitement à Last Signal"></a>
   &nbsp;
   <img src="https://img.shields.io/badge/100%25-GRATUIT-8be0b6?style=for-the-badge&labelColor=0c1628" alt="Jeu entièrement gratuit">
   &nbsp;
@@ -42,7 +42,7 @@ Mais pour combien de temps ?
 
 ## ▶ Rejoindre l'ARCHE-09
 
-**[◈ Jouer à Last Signal — Monter à bord](https://vaekiel.github.io/Last-Signal/)**
+**[◈ Jouer à Last Signal — Monter à bord](https://noctiloom-studio.github.io/Last-Signal/)**
 
 Le jeu est accessible gratuitement depuis un navigateur, **sans installation ni inscription**.
 
@@ -68,7 +68,7 @@ Le **Discord de Noctiloom Studio** est destiné à accueillir l'entraide, les di
 
 Pour préserver le plaisir des nouveaux joueurs, évitez les révélations et les solutions dans les titres des discussions. Les découvertes sont encore meilleures quand chacun peut les faire à son rythme.
 
-En attendant, les problèmes techniques peuvent être signalés dans les [issues GitHub du projet](https://github.com/Vaekiel/Last-Signal/issues).
+En attendant, les problèmes techniques peuvent être signalés dans les [issues GitHub du projet](https://github.com/Noctiloom-Studio/Last-Signal/issues).
 
 ## ✦ Un jeu indépendant, libre d'accès
 
@@ -76,7 +76,7 @@ En attendant, les problèmes techniques peuvent être signalés dans les [issues
 
 Le jeu est **entièrement gratuit**, sans achat en argent réel et sans compte obligatoire. Le projet peut évoluer : les retours des joueurs sont précieux pour améliorer l'expérience sans en dévoiler les surprises.
 
-Envie d'explorer un autre univers ? Découvrez également **[AETHERIUM — Chroniques des Arcanes](https://github.com/Vaekiel/Aetherium)**, un jeu fantasy de collection et de découvertes.
+Envie d'explorer un autre univers ? Découvrez également **[AETHERIUM — Chroniques des Arcanes](https://github.com/Noctiloom-Studio/Aetherium)**, un jeu fantasy de collection et de découvertes.
 
 ## 📜 Droits et utilisation
 
