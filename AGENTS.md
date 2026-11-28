@@ -2,6 +2,10 @@
 
 Lisez ce fichier en entier avant toute modification du dépôt.
 
+## Coordination avec Claude (à lire en premier)
+
+Claude travaille sur la plateforme du studio (boutique, fichiers d'installation, comptes) pendant que vous travaillez sur les graphismes. Le tableau commun est [`docs/TODO.md`](https://github.com/Noctiloom-Studio/Noctiloom-Studio.github.io/blob/main/docs/TODO.md) du dépôt de la boutique : lisez-le avant de commencer, réservez votre tâche (« En cours », votre nom, la date), mettez-le à jour à la fin, et ne modifiez jamais les fichiers de la zone de Claude (voir le tableau et la section « Vous ne devez pas modifier » ci-dessous). Jamais de `git push --force`.
+
 ## Votre mission : les graphismes, et seulement les graphismes
 
 *Last Signal* est un jeu incrémental de survie spatiale en français, jouable en ouvrant `index.html`. Les mécaniques sont terminées et équilibrées : règles, chiffres, interface et sauvegarde. **Vous n'y touchez pas.**
