@@ -27,9 +27,9 @@ Ces fichiers ne font **pas** partie du périmètre graphique : ne les modifiez p
 - **Icônes provisoires** : `icons/` contient une simple lune violette générée automatiquement. À remplacer par une vraie icône du jeu (192×192 et 512×512, PNG).
 - **Polices Google** : elles viennent d'un CDN et ne sont pas disponibles hors-ligne. Le jeu utilise alors des polices de remplacement. Pour un mode hors-ligne complet, il faudrait les héberger dans le dépôt (évolution à décider par le propriétaire).
 - **Build `dist/`** (`tools/build.js`, pour itch.io) : à vérifier, il ne contient peut-être pas les fichiers d'installation, qui n'ont de sens que sur GitHub Pages.
-- **Sauvegarde** : elle est stockée dans le navigateur et liée à l'adresse du site. Un joueur qui avait une sauvegarde sur `vaekiel.github.io` ne la retrouve pas sur la nouvelle adresse. Vérifier si le jeu propose un export de sauvegarde.
-- **Mentions de `Vaekiel`** dans `LICENSE` et `package.json` : décision laissée au propriétaire.
-- **Anciennes adresses** : `vaekiel.github.io/Last-Signal` ne fonctionne plus. Les liens du `README.md` ont été mis à jour.
+- **Sauvegarde** : elle est stockée dans le navigateur et liée à l'adresse du site. Un joueur qui avait une sauvegarde sur l'ancienne adresse du jeu ne la retrouve pas sur la nouvelle. Vérifier si le jeu propose un export de sauvegarde.
+- **Ancienne adresse du jeu** : l'ancien site (avant le passage dans l'organisation du studio) ne fonctionne plus. Les liens du `README.md` et de `LICENSE` ont été mis à jour ; les liens partagés ailleurs (Discord, réseaux) sont à remplacer.
+- **Signature** : seul **Noctiloom Studio** doit apparaître comme auteur dans les fichiers (`LICENSE`, `README.md`, `package.json`, documentation).
 
 ## Optimisations possibles
 

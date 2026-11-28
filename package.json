@@ -4,7 +4,7 @@
   "description": "Last Signal — jeu incrémental de survie spatiale en pixel-art, entièrement en français.",
   "private": true,
   "license": "SEE LICENSE IN LICENSE",
-  "author": "Vaekiel",
+  "author": "Noctiloom Studio",
   "scripts": {
     "build": "node tools/build.js",
     "simulation": "node tools/simulation.js 0.75 3",

@@ -72,7 +72,7 @@ En attendant, les problèmes techniques peuvent être signalés dans les [issues
 
 ## ✦ Un jeu indépendant, libre d'accès
 
-**Last Signal** est une création indépendante de **Vaekiel**, présentée au sein de **Noctiloom Studio**.
+**Last Signal** est une création indépendante de **Noctiloom Studio**.
 
 Le jeu est **entièrement gratuit**, sans achat en argent réel et sans compte obligatoire. Le projet peut évoluer : les retours des joueurs sont précieux pour améliorer l'expérience sans en dévoiler les surprises.
 
@@ -80,7 +80,7 @@ Envie d'explorer un autre univers ? Découvrez également **[AETHERIUM — Chron
 
 ## 📜 Droits et utilisation
 
-© 2026 **Vaekiel** — Tous droits réservés.
+© 2026 **Noctiloom Studio** — Tous droits réservés.
 
 Vous pouvez jouer gratuitement à la version officielle. Le dépôt GitHub est public pour consultation, mais **Last Signal n'est pas un logiciel libre**. La reproduction, la modification, la redistribution et l'exploitation du code ou des ressources sont soumises aux conditions de la [licence du projet](LICENSE), sous réserve des exceptions prévues par la loi.
 
