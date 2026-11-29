@@ -27,7 +27,8 @@ Ce qui est commencé, imparfait ou à améliorer, par ordre d'importance.
 | 1 | Icône personnalisée | Fournir 192×192 et 512×512 (PNG) à la place de la lune provisoire (T-006) | Propriétaire |
 | 2 | Lien Ko-fi discret | T-012 | À décider |
 | 3 | Succès | T-028 ; accord du propriétaire requis si la sauvegarde est touchée | Claude / ChatGPT |
-| 4 | Tests automatiques du jeu | Il n'y a que le contrôle des graphismes (`graphismes.yml`) : ajouter des tests (syntaxe, sauvegarde, règles) | Claude |
+| 4 | ~~Tests automatiques du jeu~~ | **Fait sur `ci-tests`, à fusionner sur `main` sur ordre du propriétaire.** À améliorer plus tard : tests de l'interface (`js/ui.js`) et du rendu, impossibles sans navigateur de test | Claude |
+| 5 | `graphismes.yml` | Son contrôle de périmètre (« une demande de fusion ne doit toucher que les graphismes ») est **périmé** depuis les règles du 29 nov. 2026 : à adapter ou à retirer (garder le contrôle de l'équilibrage, qui est maintenant dans `tests/jeu.test.js`) | Propriétaire valide |
 
 ## Tests
 
@@ -35,7 +36,7 @@ Ce qui est commencé, imparfait ou à améliorer, par ordre d'importance.
 
 | Date | Commande ou contrôle | Résultat | Remarque |
 | --- | --- | --- | --- |
-| 29 nov. 2026 | `graphismes.yml` | Existant | Aucun test de règles ni de sauvegarde pour l'instant |
+| 29 nov. 2026 | `npm test` (`tests.yml`, branche `ci-tests`) | 12 tests au vert | Syntaxe, installation, moteur, sauvegarde (lecture seule), équilibrage, graphismes ; `graphismes.yml` reste sur les demandes de fusion |
 
 ## Journal
 
@@ -43,4 +44,5 @@ Une ligne par travail terminé, la plus récente en haut.
 
 | Date | Qui | Travail | Vérifié | Non vérifié |
 | --- | --- | --- | --- | --- |
+| 29 nov. 2026 | Claude | **Workflows modifiés (annoncé ici)** : nouveau `tests.yml` (`npm test` sur toutes les branches) ; `pages.yml` : job `tests` bloquant avant la publication (`needs: tests`). **Tests créés** (`tests/jeu.test.js`, 12 tests) : syntaxe, fichiers et installation, cohérence du moteur, **sauvegarde en lecture seule** (refus des données invalides, valeurs hostiles, aller-retour, sauvegarde v2 figée), équilibrage (simulation = référence), contrats graphiques, aucune version affichée. **Aucune modification du jeu ni de sa sauvegarde** | 12 tests sur 12 au vert sur la branche `ci-tests` (commit 945e3b1) | Le blocage de `pages.yml` ne peut être éprouvé qu'après fusion sur `main` (sur ordre du propriétaire) |
 | 29 nov. 2026 | Claude | Création de ce journal et des règles de travail du propriétaire | Fichier créé | |
