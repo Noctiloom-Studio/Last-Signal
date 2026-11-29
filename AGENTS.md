@@ -2,6 +2,18 @@
 
 Lisez ce fichier en entier avant toute modification du dépôt.
 
+## Règles du propriétaire (29 novembre 2026) : à lire en premier
+
+Le propriétaire est le **donneur d'ordre**. Règles complètes : [`REGLES-TRAVAIL.md`](https://github.com/Noctiloom-Studio/Noctiloom-Studio.github.io/blob/main/docs/REGLES-TRAVAIL.md) (dépôt de la boutique). En résumé :
+
+1. **Publier (mettre en ligne) : seulement sur l'ordre explicite du propriétaire.** Le travail courant peut être envoyé sur `dev`.
+2. **Tout ce qui touche à la sauvegarde du joueur exige l'accord préalable du propriétaire** (format, clés de stockage, migration, import ou export).
+3. **Les jeux doivent passer tous leurs tests sans erreur** avant toute publication. Ne jamais désactiver, supprimer ni affaiblir un test pour le faire passer.
+4. **Tenir le journal [`docs/TRAVAUX.md`](docs/TRAVAUX.md)** de ce dépôt : travaux en cours, erreurs remontées, choses à terminer ou à peaufiner, tests, journal. Le consulter **avant de modifier un fichier** et le mettre à jour dans le même envoi que le travail.
+5. Toujours valables : aucun secret dans un dépôt, tout en français, « Noctiloom Studio » seul auteur, aucun numéro de version affiché, interface sobre.
+
+**Ces règles remplacent les anciennes zones et interdictions de fichiers** décrites plus bas dans ce document (Claude et ChatGPT peuvent modifier n'importe quel fichier de ce dépôt), **à l'exception de la règle 2 sur la sauvegarde**. Les contrats techniques et les consignes de style ci-dessous restent des recommandations à respecter.
+
 ## Coordination avec Claude (à lire en premier)
 
 Claude travaille sur la plateforme du studio (boutique, fichiers d'installation, comptes) pendant que vous travaillez sur les graphismes. Le tableau commun est [`docs/TODO.md`](https://github.com/Noctiloom-Studio/Noctiloom-Studio.github.io/blob/main/docs/TODO.md) du dépôt de la boutique : lisez-le avant de commencer, réservez votre tâche (« En cours », votre nom, la date), mettez-le à jour à la fin, et ne modifiez jamais les fichiers de la zone de Claude (voir le tableau et la section « Vous ne devez pas modifier » ci-dessous). Jamais de `git push --force`.
