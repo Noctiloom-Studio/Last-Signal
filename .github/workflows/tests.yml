@@ -1,0 +1,25 @@
+# Lance les tests du jeu à chaque envoi (toutes branches) et à chaque demande de fusion.
+# Règle du propriétaire : le jeu doit passer tous ses tests sans erreur avant toute publication.
+name: Tests
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Version de Node
+        run: node --version
+      - name: Tests du jeu
+        run: npm test

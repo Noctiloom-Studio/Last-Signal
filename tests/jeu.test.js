@@ -1,0 +1,191 @@
+/* Tests de Last Signal : lancés par « npm test » et par GitHub Actions avant toute publication.
+   Règles du propriétaire (29 novembre 2026) : le jeu doit passer tous ses tests sans erreur ; aucun test ne
+   s'affaiblit ou ne se désactive pour passer ; toute modification de la sauvegarde exige l'accord du propriétaire.
+   Ces tests ne modifient jamais la sauvegarde : ils lisent le moteur et ses fonctions pures (DS.sanitize, DS.serialize). */
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('fs');
+const path = require('path');
+const vm = require('vm');
+const { execFileSync } = require('child_process');
+
+const racine = path.join(__dirname, '..');
+const lire = (...p) => fs.readFileSync(path.join(racine, ...p), 'utf8');
+const existe = (...p) => fs.existsSync(path.join(racine, ...p));
+
+// Moteur chargé dans un contexte isolé, sans navigateur (comme tools/simulation.js).
+function chargerMoteur() {
+  const ctx = { console, Math, Date, JSON, Object, Array, Set, Number, String, isFinite };
+  ctx.globalThis = ctx;
+  vm.createContext(ctx);
+  for (const f of ['data.js', 'engine.js']) vm.runInContext(lire('js', f), ctx, { filename: f });
+  return ctx.DS;
+}
+
+// ---------------------------------------------------------------------------------------------- syntaxe
+test('tous les scripts du jeu et des outils sont syntaxiquement valides', () => {
+  const fichiers = [
+    ...fs.readdirSync(path.join(racine, 'js')).filter(f => f.endsWith('.js')).map(f => path.join('js', f)),
+    ...fs.readdirSync(path.join(racine, 'tools')).filter(f => f.endsWith('.js')).map(f => path.join('tools', f)),
+    'sw.js', 'noctiloom-pwa.js'
+  ];
+  assert.ok(fichiers.length >= 12, 'des fichiers manquent : ' + fichiers.length);
+  for (const f of fichiers) {
+    assert.doesNotThrow(() => new vm.Script(lire(f), { filename: f }), 'erreur de syntaxe dans ' + f);
+  }
+});
+
+// ---------------------------------------------------------------------------------------------- fichiers et installation
+test('index.html : tous les scripts, feuilles de style et images locaux existent', () => {
+  const html = lire('index.html');
+  const refs = [...html.matchAll(/(?:src|href)="([^"#?]+)"/g)].map(m => m[1]).filter(r => !/^(https?:)?\/\//.test(r));
+  assert.ok(refs.length >= 12, 'références trouvées : ' + refs.length);
+  for (const r of refs) assert.ok(existe(r), 'fichier référencé introuvable : ' + r);
+});
+
+test('style.css : les images référencées existent', () => {
+  const css = lire('css', 'style.css');
+  const urls = [...css.matchAll(/url\(\s*['"]?([^'")]+)['"]?\s*\)/g)].map(m => m[1]).filter(u => !/^(data:|https?:|#)/.test(u));
+  for (const u of urls) assert.ok(fs.existsSync(path.join(racine, 'css', u)), 'image introuvable depuis css/ : ' + u);
+});
+
+test('installation : manifeste, icônes et service worker conformes à la plateforme', () => {
+  const manifeste = JSON.parse(lire('manifest.webmanifest'));
+  assert.equal(manifeste.id, '/Last-Signal/', 'l’identifiant doit être propre au jeu (sinon confusion avec la boutique)');
+  assert.equal(manifeste.start_url, './');
+  assert.equal(manifeste.scope, './');
+  for (const icone of manifeste.icons) {
+    const png = fs.readFileSync(path.join(racine, icone.src));
+    assert.equal(png.slice(1, 4).toString(), 'PNG', icone.src + ' n’est pas un PNG');
+    const [l, h] = icone.sizes.split('x').map(Number);
+    assert.equal(png.readUInt32BE(16), l, 'largeur de ' + icone.src);
+    assert.equal(png.readUInt32BE(20), h, 'hauteur de ' + icone.src);
+  }
+  const sw = lire('sw.js');
+  assert.match(sw, /const JEU = 'last-signal';/, 'le cache du service worker doit porter le nom du jeu');
+  assert.match(sw, /startsWith\(PREFIXE\)/, 'le service worker ne doit supprimer que les caches de ce jeu');
+});
+
+test('publication : le workflow Pages copie tous les fichiers nécessaires pour jouer', () => {
+  const pages = lire('.github', 'workflows', 'pages.yml');
+  for (const f of ['index.html', 'manifest.webmanifest', 'sw.js', 'noctiloom-pwa.js']) assert.ok(pages.includes(f), f + ' n’est pas copié par pages.yml');
+  assert.match(pages, /cp -r css js assets icons/);
+  assert.ok(/needs:\s*tests/.test(pages), 'la publication doit dépendre du job « tests »');
+});
+
+test('aucun numéro de version n’est affiché dans la page du jeu', () => {
+  const visible = lire('index.html').replace(/<script[\s\S]*?<\/script>/g, '').replace(/<style[\s\S]*?<\/style>/g, '').replace(/<[^>]+>/g, ' ');
+  assert.ok(!/\bv\s?\d+\.\d+(\.\d+)?\b/i.test(visible), 'un numéro de version apparaît dans index.html');
+});
+
+// ---------------------------------------------------------------------------------------------- moteur
+function nombresFinis(valeur, chemin = 's') {
+  if (typeof valeur === 'number') { assert.ok(Number.isFinite(valeur), chemin + ' vaut ' + valeur); return; }
+  if (valeur && typeof valeur === 'object') for (const k of Object.keys(valeur)) nombresFinis(valeur[k], chemin + '.' + k);
+}
+
+test('moteur : une longue partie reste cohérente (aucune valeur infinie ou négative)', () => {
+  const DS = chargerMoteur();
+  const s = DS.newState();
+  for (let i = 0; i < 20 * 60 * 2; i++) { if (i % 4 === 0) DS.salvage(s); DS.tick(s, 0.5); }
+  nombresFinis(s);
+  for (const r of Object.keys(s.res)) assert.ok(s.res[r] >= 0, 'ressource négative : ' + r);
+  assert.ok(s.hull >= 0 && s.hull <= 100, 'coque hors limites : ' + s.hull);
+  const rapport = DS.offline(s, 3600);
+  nombresFinis(rapport, 'rapport');
+  nombresFinis(s);
+});
+
+// ---------------------------------------------------------------------------------------------- sauvegarde (lecture seule)
+test('sauvegarde : les données invalides sont refusées', () => {
+  const DS = chargerMoteur();
+  for (const mauvais of [null, undefined, 42, 'texte', {}, { res: 'x' }, []]) {
+    assert.throws(() => DS.sanitize(mauvais), /invalide/i, 'accepté à tort : ' + JSON.stringify(mauvais));
+  }
+});
+
+test('sauvegarde : des valeurs hostiles sont ramenées à des valeurs saines', () => {
+  const DS = chargerMoteur();
+  const s = DS.sanitize({
+    res: { metal: NaN, ice: Infinity, data: -50, energy: 'beaucoup', oxygen: null },
+    hull: -5, sector: 1e12, jumps: -3, echoes: 'x', mods: { inconnu: 5, __proto__: { x: 1 } }, crew: { total: -9, roles: { engineer: 1e9 } }
+  });
+  nombresFinis(s);
+  for (const r of Object.keys(s.res)) assert.ok(s.res[r] >= 0);
+  assert.ok(s.hull >= 0 && s.hull <= 100);
+  assert.ok(s.sector <= 1000 && s.sector >= 0);
+  assert.ok(!('inconnu' in s.mods), 'un module inconnu a été conservé');
+  assert.ok(s.crew.total >= 1);
+});
+
+test('sauvegarde : enregistrer puis recharger conserve la progression', () => {
+  const DS = chargerMoteur();
+  const s = DS.newState();
+  for (let i = 0; i < 4000; i++) { if (i % 3 === 0) DS.salvage(s); DS.tick(s, 0.5); }
+  s._c = { temporaire: true };
+  const texte = DS.serialize(s);
+  assert.ok(!texte.includes('temporaire'), 'les champs privés (préfixe _) ne doivent pas être enregistrés');
+  const r = DS.sanitize(JSON.parse(texte));
+  for (const champ of ['sector', 'jumps', 'echoes', 'echoesEarned', 'mods', 'research', 'archives', 'flags', 'crew']) {
+    assert.deepEqual(r[champ], s[champ], 'champ modifié par l’aller-retour : ' + champ);
+  }
+  assert.equal(r.signal.earned, s.signal.earned);
+  assert.equal(r.res.metal, s.res.metal);
+});
+
+test('sauvegarde : une sauvegarde existante (format v2) se recharge à l’identique', () => {
+  // Jeu d’essai figé : si ce test échoue, une modification empêcherait peut-être de relire les sauvegardes des joueurs.
+  // Toute modification qui touche à la sauvegarde exige l’accord préalable du propriétaire.
+  const DS = chargerMoteur();
+  const ancienne = {
+    v: 2, created: 1700000000000, savedAt: 1700003600000,
+    res: { metal: 1234567, ice: 4321 }, hull: 80, mods: {}, research: {},
+    crew: { total: 4, roles: { engineer: 1 } },
+    flags: {}, seen: { metal: true }, run: { metal: 5000, time: 600 },
+    sector: 3, jumps: 3, echoes: 5, echoesEarned: 12, archives: {},
+    specimen: { found: false, xp: 0, level: 0 },
+    anomaly: { active: null, done: {} },
+    signal: { fragments: 2, earned: 7, emissions: 1, upg: {}, antenna: 0, won: false }
+  };
+  const s = DS.sanitize(JSON.parse(JSON.stringify(ancienne)));
+  assert.equal(s.res.metal, 1234567);
+  assert.equal(s.res.ice, 4321);
+  assert.equal(s.hull, 80);
+  assert.equal(s.sector, 3);
+  assert.equal(s.jumps, 3);
+  assert.equal(s.echoes, 5);
+  assert.equal(s.echoesEarned, 12);
+  assert.equal(s.crew.total, 4);
+  assert.equal(s.crew.roles.engineer, 1);
+  assert.equal(s.signal.fragments, 2);
+  assert.equal(s.signal.earned, 7);
+  assert.equal(s.signal.emissions, 1);
+  assert.equal(s.created, 1700000000000);
+});
+
+// ---------------------------------------------------------------------------------------------- équilibrage
+test('équilibrage : la simulation reste identique à la référence (mécaniques intactes)', () => {
+  const sortie = execFileSync(process.execPath, ['tools/simulation.js', '0.75', '3'], { cwd: racine, encoding: 'utf8' });
+  const reference = lire('tools', 'simulation-reference.txt');
+  assert.equal(sortie, reference, 'la simulation diffère de tools/simulation-reference.txt : une mécanique a été modifiée ; ' +
+    'si c’est voulu, régénérer la référence après accord du propriétaire (npm run simulation > tools/simulation-reference.txt)');
+});
+
+// ---------------------------------------------------------------------------------------------- contrats graphiques
+test('graphismes : les fonctions, icônes et salles attendues par le jeu existent', () => {
+  const sources = fs.readdirSync(path.join(racine, 'js')).filter(f => f.endsWith('.js')).map(f => lire('js', f)).join('\n');
+  const API = ['DS.Forge', 'DS.makeRamp', 'DS.forgeBayer', 'DS.spriteURL', 'DS.icon', 'DS.SPRITE_NAMES', 'DS.spriteTools', 'DS.crystal',
+    'DS.ROOMS', 'DS.roomURL', 'DS.drawRoom', 'DS.SHIP_ROOM', 'DS.shipSpec', 'DS.shipKey', 'DS.buildShip', 'DS.drawShipFX',
+    'DS.drawPlanet', 'DS.planetURL', 'DS.Scene', 'DS.drawSpecimen'];
+  const manquantes = API.filter(a => !new RegExp(a.replace('.', '\\.') + '\\s*=').test(sources));
+  assert.deepEqual(manquantes, [], 'fonctions graphiques introuvables');
+  const sprites = lire('js', 'sprites.js');
+  const ICONES = ['alloy', 'anomaly', 'antenna', 'check', 'clock', 'cloud', 'crew', 'cryo', 'data', 'debris', 'echo', 'energy', 'flask', 'food',
+    'fragment', 'gear', 'heart', 'hull', 'ice', 'journal', 'lock', 'mail', 'map', 'metal', 'oxygen', 'pickaxe', 'planet', 'play', 'radar',
+    'scan', 'ship', 'specimen', 'star', 'target', 'tools', 'wrench'];
+  assert.deepEqual(ICONES.filter(n => !new RegExp('\\bS\\.' + n + '\\s*=').test(sprites)), [], 'icônes manquantes');
+  const SALLES = ['solar', 'drone', 'ice', 'oxygen', 'greenhouse', 'battery', 'lab', 'extractor', 'foundry', 'cryo', 'nanites', 'array',
+    'fusion', 'harvester', 'biodome', 'quantum', 'plasma', 'empty'];
+  assert.deepEqual(SALLES.filter(n => !new RegExp('\\b' + n + ':\\s*\\{\\s*light').test(sources)), [], 'salles manquantes');
+});

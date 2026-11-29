@@ -8,7 +8,8 @@
   "scripts": {
     "build": "node tools/build.js",
     "simulation": "node tools/simulation.js 0.75 3",
-    "verif": "node tools/verifier-graphismes.js"
+    "verif": "node tools/verifier-graphismes.js",
+    "test": "node --test tests/*.test.js"
   },
   "devDependencies": {
     "csso": "5.0.5",
