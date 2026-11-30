@@ -16,6 +16,7 @@ Un problème trouvé : bogue, test en échec, avertissement. Le retirer (ou le p
 
 | Date | Signalé par | Problème | Comment le reproduire | État |
 | --- | --- | --- | --- | --- |
+| 30 nov. 2026 | Claude | Nouvelle bannière du README : `docs/banner.jpg` (2000×667, remplace `docs/banner.png`, 1,8 Mo). Documentation seule, aucune modification du jeu ni de sa sauvegarde ; `docs/` hors liste blanche de Pages | Image 2000×667 (3:1), README mis à jour | Rendu sur GitHub non vérifié (pas encore publié) |
 |  |  |  |  |
 
 ## À terminer ou peaufiner
@@ -44,6 +45,7 @@ Une ligne par travail terminé, la plus récente en haut.
 
 | Date | Qui | Travail | Vérifié | Non vérifié |
 | --- | --- | --- | --- | --- |
+| 30 nov. 2026 | Claude | Nouvelle bannière du README : `docs/banner.jpg` (2000×667, remplace `docs/banner.png`, 1,8 Mo). Documentation seule, aucune modification du jeu ni de sa sauvegarde ; `docs/` hors liste blanche de Pages | Image 2000×667 (3:1), README mis à jour | Rendu sur GitHub non vérifié (pas encore publié) |
 | 30 nov. 2026 | Claude | Ajout du référentiel maître `docs/REFERENTIEL-LAST-SIGNAL.md` (établi le 30 nov. 2026, statuts [R]/[E]/[P]) et liens de lecture obligatoire dans `AGENTS.md` et `CLAUDE.md`. Documentation seule : **aucune modification du jeu, de sa sauvegarde ni des workflows** ; `docs/` n'est pas dans la liste blanche de Pages | Fichiers ajoutés, contenu copié tel que fourni par le propriétaire | Tests Node non exécutés (documentation seule, Node/npm indisponible dans cet environnement) ; les points [P] du référentiel restent à valider par le propriétaire |
 | 29 nov. 2026 | Claude | **Workflows modifiés (annoncé ici)** : nouveau `tests.yml` (`npm test` sur toutes les branches) ; `pages.yml` : job `tests` bloquant avant la publication (`needs: tests`). **Tests créés** (`tests/jeu.test.js`, 12 tests) : syntaxe, fichiers et installation, cohérence du moteur, **sauvegarde en lecture seule** (refus des données invalides, valeurs hostiles, aller-retour, sauvegarde v2 figée), équilibrage (simulation = référence), contrats graphiques, aucune version affichée. **Aucune modification du jeu ni de sa sauvegarde** | 12 tests sur 12 au vert sur la branche `ci-tests` (commit 945e3b1) | Le blocage de `pages.yml` ne peut être éprouvé qu'après fusion sur `main` (sur ordre du propriétaire) |
 | 29 nov. 2026 | Claude | Création de ce journal et des règles de travail du propriétaire | Fichier créé | |
