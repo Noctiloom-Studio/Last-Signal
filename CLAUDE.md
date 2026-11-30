@@ -1,6 +1,6 @@
 # Consignes pour Claude — Last Signal
 
-Jeu incrémental de survie spatiale en français (l'ARCHE-09, perdue dans le silence), jouable en ouvrant `index.html`. Lire d'abord `AGENTS.md` puis `docs/TRAVAUX.md`.
+Jeu incrémental de survie spatiale en français (l'ARCHE-09, perdue dans le silence), jouable en ouvrant `index.html`. Lire d'abord `AGENTS.md`, `docs/REFERENTIEL-LAST-SIGNAL.md` (lecture obligatoire) puis `docs/TRAVAUX.md`.
 
 ## Règles
 - Le propriétaire est le donneur d'ordre : **aucune publication sans son ordre explicite**.

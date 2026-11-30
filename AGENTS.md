@@ -1,6 +1,6 @@
 # Consignes pour les agents IA (ChatGPT, Codex et autres)
 
-Lisez ce fichier en entier avant toute modification du dépôt.
+Lisez ce fichier en entier avant toute modification du dépôt, puis le référentiel du jeu : [`docs/REFERENTIEL-LAST-SIGNAL.md`](docs/REFERENTIEL-LAST-SIGNAL.md) (lecture obligatoire : lignes rouges, bibles artistiques, contrats techniques, recette).
 
 ## Règles du propriétaire (29 novembre 2026) : à lire en premier
 
