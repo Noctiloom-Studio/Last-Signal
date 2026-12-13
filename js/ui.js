@@ -381,15 +381,28 @@
       t.append(h('div', { class: 'tutorial frame hot' }, img('antenna'), h('div', { class: 'grow' },
         h('h3', null, 'TRANSMISSION D’URGENCE'),
         h('p', null, 'Votre vaisseau, l’ARCHE-09, a perdu sa route après un saut raté. Récupérez des débris pour construire des modules. Surveillez l’oxygène et les vivres : votre équipage en dépend. Votre but : envoyer un dernier signal jusqu’à la Terre.')),
-      h('button', { class: 'btn', type: 'button', onclick: act(() => { s.tutorial = false; }) }, 'Compris')));
+      h('button', { class: 'btn', type: 'button', onclick: act(() => { s.tutorial = false; ui.closeModal(); }) }, 'Compris')));
     });
     tut.className = 'cockpit-tutorial';
-    el.append(tut);
+    // La transmission reste disponible sans occuper la hauteur du cockpit.
+    const briefing = h('button', {class:'btn', type:'button', onclick: () => ui.modal({title:'Transmission d’urgence',icon:'antenna',body:tut,actions:[{label:'Fermer'}]})}, 'Briefing');
+    B.hide(briefing, () => !s.tutorial);
 
     const grid = h('div', { class: 'grid quick' });
     B.region(grid, () => recommend(s).join(), (g, RB) => { for (const id of recommend(s)) g.append(quickCard(s, modById(id), RB)); });
-    const quick = h('details', {class:'cockpit-quick frame'}, h('summary', null, 'Modules disponibles'), grid);
-    el.append(quick);
+    const quick = h('button', {class:'btn',type:'button',onclick:() => ui.modal({title:'Modules disponibles',icon:'wrench',body:grid,actions:[{label:'Tous les modules',fn:()=>ui.go('modules')},{label:'Fermer'}]})}, 'Modules rapides');
+    const statusButton = h('button', {class:'btn',type:'button',onclick:()=>{
+      const right=$('right');
+      const body=h('div',{class:'cockpit-details'});
+      while(right.firstChild) body.append(right.firstChild);
+      ui.modal({title:'État et objectifs',icon:'heart',body,actions:[{label:'Fermer'}],onClose:()=>{while(body.firstChild) right.append(body.firstChild);}});
+    }}, 'État / Objectif');
+    const vitals=h('div',{class:'cockpit-vitals'});
+    for (const [label,icon,value] of [['Coque','hull',()=>s.hull],['O₂','oxygen',()=>s.res.oxygen/DS.c(s).caps.oxygen*100],['Vivres','food',()=>s.res.food/DS.c(s).caps.food*100],['Énergie','energy',()=>s.res.energy/DS.c(s).caps.energy*100]]) {
+      const text=h('span',{class:'num'}); B.text(text,()=>Math.floor(value())+' %');
+      vitals.append(h('div',{class:'cockpit-vital'},img(icon),h('span',null,label),text,B.bar(()=>value()/100,RES[icon]?.color || '#68c5cb',true)));
+    }
+    el.append(vitals,h('div',{class:'cockpit-context'},statusButton,quick,briefing));
   };
 
   function quickCard(s, m, B) {
