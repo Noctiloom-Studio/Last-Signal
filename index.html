@@ -14,6 +14,7 @@
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
+<div class="game-shell" id="game-shell">
 <div class="app" id="app">
   <aside class="side">
     <div class="logo frame hot">
@@ -34,14 +35,18 @@
     </div>
   </header>
 
+  <div class="game-content" id="game-content">
   <main class="main" id="main"></main>
   <aside class="right" id="right" aria-label="État du vaisseau"></aside>
+  </div>
 </div>
 
 <nav class="mobile-nav" id="mobile-nav" aria-label="Sections du jeu"></nav>
 <div class="toasts" id="toasts" aria-live="polite"></div>
 <div class="modal-wrap" id="modal" hidden>
   <div class="modal frame hot" role="dialog" aria-modal="true" aria-labelledby="modal-title" id="modal-box"></div>
+</div>
+
 </div>
 
 <script src="js/data.js"></script>
