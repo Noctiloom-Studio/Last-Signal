@@ -2,19 +2,19 @@
    Mise en page : barre latérale | écran principal | colonne d'état, sous une barre de ressources. */
 :root {
   color-scheme: dark;
-  --void: #050914;
-  --deep: #08101f;
-  --panel: #0c1628;
-  --panel-2: #101e36;
-  --edge: #1f355a;
-  --edge-hi: #35598a;
-  --ink: #e8f1ff;
-  --ink-2: #a3b6d2;
-  --ink-3: #6c81a2;
-  --cyan: #46d8ff;
-  --cyan-2: #1f8fd0;
-  --amber: #ff9a2e;
-  --amber-2: #e8661a;
+  --void: #080b11;
+  --deep: #10171e;
+  --panel: #151e26;
+  --panel-2: #202b35;
+  --edge: #425564;
+  --edge-hi: #718596;
+  --ink: #e1e9ed;
+  --ink-2: #b6c4ce;
+  --ink-3: #93a6b3;
+  --cyan: #68c5cb;
+  --cyan-2: #397f86;
+  --amber: #dda65b;
+  --amber-2: #9f7545;
   --green: #32d874;
   --green-2: #169a52;
   --red: #ff4d5e;
@@ -40,8 +40,8 @@ body {
 body::before {
   content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
   background:
-    radial-gradient(ellipse at 70% -10%, #13244a 0, transparent 55%),
-    radial-gradient(ellipse at 0% 100%, #1a1238 0, transparent 50%),
+    radial-gradient(ellipse at 70% -10%, #263641 0, transparent 55%),
+    radial-gradient(ellipse at 0% 100%, #23221e 0, transparent 50%),
     var(--void);
 }
 img.px { image-rendering: pixelated; width: 34px; height: 34px; flex: none; }
@@ -687,3 +687,82 @@ body { display: grid; place-items: center; min-height: 0; }
   .game-shell .game-content[data-view="ship"] .act.main { min-height:44px; }
   .game-shell .game-content[data-view="ship"] .act small { font-size:9px; }
 }
+
+/* LS-04C — Reborn. Matrices pixel-art 48 px, trame 24 px.
+   Les SVG sont embarqués pour conserver le build mono-CSS et le mode hors ligne.
+   Aucun changement des dimensions structurelles LS-04B. */
+.game-shell {
+  --hd-acier: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2248%22%20height%3D%2248%22%20viewBox%3D%220%200%2048%2048%22%20shape-rendering%3D%22crispEdges%22%3E%3Cpath%20fill%3D%22%2310171f%22%20fill-rule%3D%22evenodd%22%20d%3D%22M4%200H44V4H48V44H44V48H4V44H0V4H4ZM9%209V39H39V9Z%22%2F%3E%3Cpath%20fill%3D%22%23526574%22%20fill-rule%3D%22evenodd%22%20d%3D%22M5%202H43V5H46V43H43V46H5V43H2V5H5ZM7%207V41H41V7Z%22%2F%3E%3Cpath%20fill%3D%22%23a5b4bd%22%20d%3D%22M6%204H18V6H6ZM4%206H6V18H4ZM30%204H42V6H30ZM42%206H44V18H42Z%22%2F%3E%3Cpath%20fill%3D%22%23526574%22%20d%3D%22M4%2030H6V42H18V44H4ZM42%2030H44V44H30V42H42Z%22%2F%3E%3Cpath%20fill%3D%22%23a5b4bd%22%20d%3D%22M9%209H11V11H9ZM37%209H39V11H37ZM9%2037H11V39H9ZM37%2037H39V39H37Z%22%2F%3E%3C%2Fsvg%3E");
+  --hd-signal: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2248%22%20height%3D%2248%22%20viewBox%3D%220%200%2048%2048%22%20shape-rendering%3D%22crispEdges%22%3E%3Cpath%20fill%3D%22%23102529%22%20fill-rule%3D%22evenodd%22%20d%3D%22M4%200H44V4H48V44H44V48H4V44H0V4H4ZM9%209V39H39V9Z%22%2F%3E%3Cpath%20fill%3D%22%2357999d%22%20fill-rule%3D%22evenodd%22%20d%3D%22M5%202H43V5H46V43H43V46H5V43H2V5H5ZM7%207V41H41V7Z%22%2F%3E%3Cpath%20fill%3D%22%23a0e2df%22%20d%3D%22M6%204H18V6H6ZM4%206H6V18H4ZM30%204H42V6H30ZM42%206H44V18H42Z%22%2F%3E%3Cpath%20fill%3D%22%2357999d%22%20d%3D%22M4%2030H6V42H18V44H4ZM42%2030H44V44H30V42H42Z%22%2F%3E%3Cpath%20fill%3D%22%23a0e2df%22%20d%3D%22M9%209H11V11H9ZM37%209H39V11H37ZM9%2037H11V39H9ZM37%2037H39V39H37Z%22%2F%3E%3C%2Fsvg%3E");
+  --hd-ambre: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2248%22%20height%3D%2248%22%20viewBox%3D%220%200%2048%2048%22%20shape-rendering%3D%22crispEdges%22%3E%3Cpath%20fill%3D%22%232a2017%22%20fill-rule%3D%22evenodd%22%20d%3D%22M4%200H44V4H48V44H44V48H4V44H0V4H4ZM9%209V39H39V9Z%22%2F%3E%3Cpath%20fill%3D%22%239f7545%22%20fill-rule%3D%22evenodd%22%20d%3D%22M5%202H43V5H46V43H43V46H5V43H2V5H5ZM7%207V41H41V7Z%22%2F%3E%3Cpath%20fill%3D%22%23efc482%22%20d%3D%22M6%204H18V6H6ZM4%206H6V18H4ZM30%204H42V6H30ZM42%206H44V18H42Z%22%2F%3E%3Cpath%20fill%3D%22%239f7545%22%20d%3D%22M4%2030H6V42H18V44H4ZM42%2030H44V44H30V42H42Z%22%2F%3E%3Cpath%20fill%3D%22%23efc482%22%20d%3D%22M9%209H11V11H9ZM37%209H39V11H37ZM9%2037H11V39H9ZM37%2037H39V39H37Z%22%2F%3E%3C%2Fsvg%3E");
+  --hd-veille: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2248%22%20height%3D%2248%22%20viewBox%3D%220%200%2048%2048%22%20shape-rendering%3D%22crispEdges%22%3E%3Cpath%20fill%3D%22%2311171b%22%20fill-rule%3D%22evenodd%22%20d%3D%22M4%200H44V4H48V44H44V48H4V44H0V4H4ZM9%209V39H39V9Z%22%2F%3E%3Cpath%20fill%3D%22%233c4952%22%20fill-rule%3D%22evenodd%22%20d%3D%22M5%202H43V5H46V43H43V46H5V43H2V5H5ZM7%207V41H41V7Z%22%2F%3E%3Cpath%20fill%3D%22%23697781%22%20d%3D%22M6%204H18V6H6ZM4%206H6V18H4ZM30%204H42V6H30ZM42%206H44V18H42Z%22%2F%3E%3Cpath%20fill%3D%22%233c4952%22%20d%3D%22M4%2030H6V42H18V44H4ZM42%2030H44V44H30V42H42Z%22%2F%3E%3Cpath%20fill%3D%22%23697781%22%20d%3D%22M9%209H11V11H9ZM37%209H39V11H37ZM9%2037H11V39H9ZM37%2037H39V39H37Z%22%2F%3E%3C%2Fsvg%3E");
+  --hd-texture: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2224%22%20height%3D%2224%22%20viewBox%3D%220%200%2024%2024%22%20shape-rendering%3D%22crispEdges%22%3E%3Cpath%20fill%3D%22%23ffffff%22%20opacity%3D%22.035%22%20d%3D%22M0%200H24V1H0ZM0%2012H24V13H0ZM0%203H4V4H0ZM15%208H22V9H15ZM7%2018H15V19H7Z%22%2F%3E%3Cpath%20fill%3D%22%23000000%22%20opacity%3D%22.16%22%20d%3D%22M0%2011H24V12H0ZM0%2023H24V24H0ZM6%205H12V6H6ZM17%2018H24V19H17Z%22%2F%3E%3C%2Fsvg%3E");
+  --hd-surface: linear-gradient(180deg,#26343e,#141d25);
+  --hd-command: linear-gradient(180deg,#31414b 0%,#26343e 46%,#18232b 47%,#121a21 100%);
+}
+.game-shell :is(.frame,.btn,.act,.nav-btn,.choice,.m-close) {
+  border-style:solid; border-width:1px; border-color:#526574;
+  border-radius:0;
+  border-image:var(--hd-acier) 12 stretch;
+  border-image-width:6px;
+  box-shadow:inset 0 1px #ffffff12,inset 0 -2px #0005;
+}
+.game-shell .frame { background-image:var(--hd-texture),var(--hd-surface); }
+.game-shell .frame.hot { border-image-source:var(--hd-ambre); }
+.game-shell .frame.hot::before { content:none; }
+.game-shell .scene-wrap { background:#080b11; }
+.game-shell .top,.game-shell .mobile-nav { background:var(--hd-texture),linear-gradient(#202b35,#10171e); border-color:#526574; }
+.game-shell .mobile-logo { color:#e1e9ed; letter-spacing:.08em; }
+.game-shell :is(.res,.cockpit-vital) { background:var(--hd-texture),linear-gradient(#1b2730,#10171e); }
+.game-shell .res { border-image-width:4px; }
+.game-shell .res-name { color:#b6c4ce; }
+.game-shell .res-val { color:#edf3f4; }
+.game-shell :is(.btn,.act,.nav-btn,.choice,.tool-btn,.sector-card,.m-close) {
+  background-image:var(--hd-texture),var(--hd-command);
+  color:#e1e9ed; text-shadow:0 1px #080b11; touch-action:manipulation;
+}
+.game-shell :is(.btn,.act,.nav-btn,.choice,.tool-btn,.sector-card,.m-close):hover:not(:disabled) {
+  border-image-source:var(--hd-signal); filter:brightness(1.12);
+}
+.game-shell :is(.btn,.act,.nav-btn,.choice,.tool-btn,.sector-card,.m-close):focus-visible {
+  outline:2px solid #a0e2df; outline-offset:1px; z-index:2;
+}
+.game-shell :is(.btn,.act,.nav-btn,.choice):active:not(:disabled) { box-shadow:inset 0 2px 6px #0009; }
+.game-shell :is(.btn.sel,.nav-btn.active) {
+  border-image-source:var(--hd-signal);
+  background-image:var(--hd-texture),linear-gradient(#28494d,#152a2c);
+  color:#e0ffff; text-shadow:0 1px #10171e;
+}
+.game-shell .nav-btn.active::before { background:#68c5cb; box-shadow:none; }
+.game-shell .nav-btn { text-transform:none; letter-spacing:0; }
+.game-shell .nav-btn .new { background:#68c5cb; color:#080b11; }
+.game-shell :is(.btn.orange,.act.main) {
+  border-image-source:var(--hd-ambre);
+  background-image:var(--hd-texture),linear-gradient(#654b31,#493522 48%,#322419 49%,#241a12);
+  color:#ffe2b5;
+}
+.game-shell .act.main b { color:#ffe2b5; text-shadow:0 1px #1c130b; }
+.game-shell .act.main small { color:#eed1aa; }
+.game-shell .btn.green { border-image-source:var(--hd-signal); background-image:var(--hd-texture),linear-gradient(#355646,#1d342a); color:#d5f3df; }
+.game-shell .btn.red { background-image:var(--hd-texture),linear-gradient(#65363d,#361d23); color:#ffced0; }
+.game-shell .btn.violet { background-image:var(--hd-texture),linear-gradient(#49405b,#272235); color:#e7dcff; }
+.game-shell .btn.dark { background-image:var(--hd-texture),linear-gradient(#29333c,#151e26); color:#c0cbd2; }
+.game-shell :is(.btn,.act,.choice):disabled {
+  border-image-source:var(--hd-veille); background-image:var(--hd-texture),linear-gradient(#252b30,#15191d);
+  color:#aab5bc; filter:none; opacity:.72; box-shadow:inset 0 -2px #0005;
+}
+.game-shell .act:disabled b,.game-shell .act:disabled small { color:#b6c4ce; }
+.game-shell .panel-h { background:var(--hd-texture),linear-gradient(#293740,#1b252e); color:#dce7ed; border-color:#43515b; box-shadow:none; }
+.game-shell .bar { background:#080b11; border-color:#526574; border-radius:0; }
+.game-shell .bar > i { box-shadow:inset 0 1px #ffffff45; }
+.game-shell .hud-chip { background:#10171ee8; color:#c0cbd2; border-color:#718596; border-radius:0; }
+.game-shell .hud-chip.ok { color:#95d8ac; }
+.game-shell .hud-chip.bad { color:#fff; background:#70252c; border-color:var(--red); }
+.game-shell .more-nav,.game-shell .modal { background-image:var(--hd-texture),linear-gradient(#26343e,#10171e); }
+.game-shell .toast { background:#202b35; border-color:#718596; border-radius:0; }
+.game-shell .toast.good { background:#203d30; border-color:#76b890; }
+.game-shell .toast.error { background:#49242b; border-color:#ed8590; }
+.game-shell .toast.gold { background:#493522; border-color:#dda65b; }
+.game-shell .act small { color:#c0cbd2; }
+.game-shell .view-head h2 { color:#e1e9ed; }
+@media(prefers-reduced-motion:reduce) { .game-shell :is(.btn,.act,.nav-btn) { transition:none; } }
