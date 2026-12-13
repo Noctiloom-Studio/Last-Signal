@@ -151,9 +151,12 @@
     BIND.nav.clear();
     const B = mk(BIND.nav);
     const tabs = DS.tabs(s);
-    for (const navEl of [$('nav'), $('mobile-nav')]) {
+    const primary = ['ship', 'modules', 'research', 'crew'];
+    const more = $('more-nav');
+    more.replaceChildren(); more.hidden = true;
+    for (const navEl of [$('nav'), $('mobile-nav'), more]) {
       navEl.replaceChildren();
-      for (const t of tabs) {
+      for (const t of tabs.filter(t => navEl.id === 'nav' || (navEl.id === 'mobile-nav' ? primary.includes(t.id) : !primary.includes(t.id)))) {
         const dot = h('i', { class: 'dot', hidden: true }), nw = h('span', { class: 'new', hidden: true }, 'NOUVEAU');
         const b = h('button', { class: 'nav-btn', type: 'button', onclick: () => ui.go(t.id) }, img(t.icon), h('span', null, t.label), dot, nw);
         B.cls(b, 'active', () => ui.tab === t.id);
@@ -163,6 +166,10 @@
         navEl.append(b);
       }
     }
+    const toggle = h('button', {class:'nav-btn menu-toggle', type:'button', 'aria-controls':'more-nav', 'aria-expanded':'false', onclick: () => { more.hidden = !more.hidden; toggle.setAttribute('aria-expanded', String(!more.hidden)); }}, img('gear'), h('span', null, 'Menu'));
+    B.cls(toggle, 'active', () => !primary.includes(ui.tab));
+    B.cls(toggle, 'pending', () => tabs.some(t => !primary.includes(t.id) && (ui.newTabs.has(t.id) || tabDot(s,t.id))));
+    $('mobile-nav').append(toggle);
     ui.navSig = tabs.map(t => t.id).join();
   }
 
@@ -276,7 +283,7 @@
     // Journal
     const log = h('div', { class: 'log' });
     B.region(log, () => (s.log[0] ? s.log[0].t + ':' + s.log.length + s.log[0].text.length : ''), el => {
-      for (const l of s.log.slice(0, 7)) el.append(logLine(l));
+      for (const l of s.log.slice(0, 1)) el.append(logLine(l));
       if (!s.log.length) el.append(h('p', { class: 'stat' }, 'Le journal attend vos premières transmissions.'));
     });
     root.append(h('section', { class: 'frame' }, h('header', { class: 'panel-h' }, img('journal'), h('span', { class: 'grow' }, 'Journal de bord'), h('button', { class: 'link-btn', type: 'button', onclick: () => ui.go('journal') }, 'Tout voir')), h('div', { class: 'panel-b' }, log)));
@@ -358,8 +365,8 @@
     const acts = h('div', { class: 'actions' });
     for (const a of ACTIONS) {
       const sub = h('small'), cd = h('i', { class: 'cd' });
-      const btn = h('button', { class: 'act' + (a.main ? ' main' : ''), type: 'button', onclick: () => ui.doAction(a.id) },
-        img(a.icon), h('span', { class: 'a-txt' }, h('b', null, a.name), sub), a.main ? h('span', { class: 'chev', 'aria-hidden': 'true' }, '›') : null,
+      const btn = h('button', { class: 'act' + (a.main ? ' main' : ''), type: 'button', 'aria-label': a.name, onclick: () => ui.doAction(a.id) },
+        img(a.icon), h('span', { class: 'a-txt' }, h('b', null, ({scan:'Scanner',drill:'Forer',repair:'Réparer',vital:'Synthèse'}[a.id] || a.name)), sub), a.main ? h('span', { class: 'chev', 'aria-hidden': 'true' }, '›') : null,
         h('kbd', null, a.key), a.cd ? cd : null);
       B.text(sub, () => a.sub(s));
       B.dis(btn, () => a.dis(s));
@@ -376,11 +383,13 @@
         h('p', null, 'Votre vaisseau, l’ARCHE-09, a perdu sa route après un saut raté. Récupérez des débris pour construire des modules. Surveillez l’oxygène et les vivres : votre équipage en dépend. Votre but : envoyer un dernier signal jusqu’à la Terre.')),
       h('button', { class: 'btn', type: 'button', onclick: act(() => { s.tutorial = false; }) }, 'Compris')));
     });
+    tut.className = 'cockpit-tutorial';
     el.append(tut);
 
     const grid = h('div', { class: 'grid quick' });
     B.region(grid, () => recommend(s).join(), (g, RB) => { for (const id of recommend(s)) g.append(quickCard(s, modById(id), RB)); });
-    el.append(panel('wrench', 'Modules disponibles', grid, null, h('button', { class: 'link-btn', type: 'button', onclick: () => ui.go('modules') }, 'Tous les modules →')));
+    const quick = h('details', {class:'cockpit-quick frame'}, h('summary', null, 'Modules disponibles'), grid);
+    el.append(quick);
   };
 
   function quickCard(s, m, B) {
@@ -1001,8 +1010,8 @@
     ui.viewSig = null;
     ui.render(true);
     $('game-content').scrollTop = 0;
-    const active = $('mobile-nav').querySelector('.nav-btn.active');
-    if (active) active.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    $('more-nav').hidden = true;
+    $('mobile-nav').querySelector('.menu-toggle')?.setAttribute('aria-expanded','false');
   };
   ui.cloudText = () => ({ local: 'Sauvegarde locale dans ce navigateur.', sync: 'Synchronisation avec votre compte…', ok: 'Sauvegarde aussi enregistrée sur votre compte.', off: 'Sauvegarde du compte indisponible : sauvegarde locale uniquement.', readonly: 'Accès en lecture seule : sauvegarde locale uniquement.' }[ui.cloud] || '');
 
@@ -1030,6 +1039,8 @@
       BIND.view.clear();
       const main = $('main');
       main.replaceChildren();
+      $('game-content').dataset.view = ui.tab;
+      $('game-content').scrollTop = 0;
       ui.floats = null; ui.specCanvas = null;
       VIEWS[ui.tab](main, mk(BIND.view));
     }
@@ -1086,6 +1097,7 @@
 
   // ------------------------------------------------------------------ clavier
   document.addEventListener('keydown', ev => {
+    if (ev.key === 'Escape' && !$('more-nav').hidden) { $('more-nav').hidden = true; const toggle = $('mobile-nav').querySelector('.menu-toggle'); if (toggle) { toggle.setAttribute('aria-expanded','false'); toggle.focus(); } return; }
     if (ui.modalState) {
       if (ev.key === 'Escape' && ui.modalState.dismiss) { ev.preventDefault(); ui.closeModal(); }
       return;

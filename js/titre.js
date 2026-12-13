@@ -50,7 +50,17 @@
   @keyframes ls-blip{ 0%,100%{ opacity:1 } 50%{ opacity:.25 } }
   @media (prefers-reduced-motion: reduce){ #ls-titre .blip{ animation:none } }
   #ls-titre.still .blip{ animation:none }
-  @media (max-width:560px){ #ls-titre .menu .btn{ flex:1 1 100%; max-width:none } }
+  #ls-titre .stage { padding: max(12px,env(safe-area-inset-top)) 14px max(12px,env(safe-area-inset-bottom)); gap: 7px; }
+  #ls-titre .hero { justify-content:center; min-height:0; gap:8px; }
+  #ls-titre .logo { font-size:clamp(34px,14cqw,74px); line-height:.92; max-width:100%; text-shadow:none; filter:drop-shadow(0 3px #08101f); }
+  #ls-titre .title-ship { width:100%; min-height:0; display:grid; place-items:center; }
+  #ls-titre .title-ship canvas { display:block; width:100%; max-height:29dvh; object-fit:contain; image-rendering:pixelated; }
+  #ls-titre .tagline { font-size:13px; margin:0; }
+  #ls-titre .eyebrow { font-size:10px; letter-spacing:.14em; }
+  #ls-titre .menu { gap:5px; padding:8px; background:#0b1528e8; border:1px solid #395571; }
+  #ls-titre .menu .btn { min-height:44px; padding:8px; font-size:14px; border-width:1px; }
+  #ls-titre .foot { margin-top:0; font-size:11px; }
+  @media(max-height:600px){ #ls-titre .title-ship canvas{max-height:20dvh;} #ls-titre .hero{gap:4px;} }
   `;
 
   function injectCSS() {
@@ -79,6 +89,7 @@
           '<span class="eyebrow"><span class="blip"></span> Signal de détresse actif</span>' +
           '<h1 class="logo">LAST SIGNAL</h1>' +
           '<div class="mark" aria-hidden="true"><i></i></div>' +
+          '<div class="title-ship" aria-hidden="true"></div>' +
           '<p class="tagline">Dérive. Répare. Maintiens l’équipage en vie. Transmets le dernier signal vers la Terre.</p>' +
         '</div>' +
         '<nav class="menu" aria-label="Menu principal">' +
@@ -105,6 +116,10 @@
     expBox = root.querySelector('.exp');
     impBox = root.querySelector('.imp');
     sheetMsg = root.querySelector('.msg');
+    const decor = DS.buildShip(DS.shipSpec(DS.newState()));
+    const ship = decor.canvasHD || decor.canvas;
+    ship.setAttribute('aria-hidden', 'true');
+    root.querySelector('.title-ship').appendChild(ship);
     setupScene(root.querySelector('.sky'));
   }
 
@@ -319,7 +334,7 @@
     BW = Math.max(1, Math.ceil(frame.width / ART)); BH = Math.max(1, Math.ceil(frame.height / ART));
     buf.width = BW; buf.height = BH; bufImg = bx.createImageData(BW, BH); D = bufImg.data; D32 = new Uint32Array(D.buffer);
     cvs.width = BW * ART * dpr; cvs.height = BH * ART * dpr; cvs.style.width = (BW * ART) + 'px'; cvs.style.height = (BH * ART) + 'px';
-    cx = Math.round(BW * 0.72); cy = Math.round(BH * 0.30); sunR = Math.max(12, Math.round(BH * 0.075));
+    cx = Math.round(BW * 0.79); cy = Math.round(BH * 0.34); sunR = Math.max(12, Math.round(BH * 0.075));
     for (const p of PLANETS) { p.orbit = Math.round(BH * p.orbitF); p.rr = Math.max(5, Math.round(BH * p.rF)); buildGeom(p); }
     stars = []; const nS = Math.round(BW * BH / 1500); for (let i = 0; i < nS; i++) stars.push({ x: hash(i * 3) * BW | 0, y: hash(i * 3 + 1) * BH | 0, s: hash(i * 3 + 2) > .92 ? 2 : 1, tw: hash(i * 7) * 6.28, tg: 0.5 + hash(i * 5) * 2 });
     belt = []; const br = BH * 0.455; for (let i = 0; i < 160; i++) belt.push({ a: hash(i * 11) * 6.283, r: br + (hash(i * 13) - 0.5) * BH * 0.04 });

@@ -8,7 +8,7 @@ Qui travaille sur quoi en ce moment. Consulter cette liste **avant de modifier u
 
 | Depuis | Qui | Travail | Fichiers concernés |
 | --- | --- | --- | --- |
-| 13 déc. 2026 | ChatGPT | LS-01 : architecture portrait, recette à poursuivre | index.html, css/style.css, js/ui.js, js/titre.js |
+| 13 déc. 2026 | ChatGPT | LS-02/03 : cockpit et titre, recette à poursuivre | index.html, css/style.css, js/ui.js, js/titre.js |
 
 ## Erreurs remontées
 
@@ -45,6 +45,7 @@ Une ligne par travail terminé, la plus récente en haut.
 
 | Date | Qui | Travail | Vérifié | Non vérifié |
 | --- | --- | --- | --- | --- |
+| 13 déc. 2026 | ChatGPT | LS-02/03 : menu fixe selon déverrouillages, actions compactes, jauges en deux colonnes, panneaux secondaires réduits, titre avec ARCHE-09 HD du moteur graphique. Aucun changement de sauvegarde, moteur, coûts ou workflows. | Relecture statique | Tests CI et recette navigateur à effectuer ; défilement de secours conservé pour contenus longs et petits écrans. Retour arrière par revert. |
 | 13 déc. 2026 | ChatGPT | LS-01 : cadre portrait 540 px maximum, navigation basse, défilement interne, titre et fenêtres dans le cadre. Aucun changement de moteur, données, sauvegarde, assets ou workflows. | Relecture statique des modifications | Tests Node, navigateur, PWA et écrans avancés à vérifier avant validation. Retour arrière : revert du commit LS-01. |
 | 30 nov. 2026 | Claude | Nouvelle bannière du README : `docs/banner.jpg` (2000×667, remplace `docs/banner.png`, 1,8 Mo). Documentation seule, aucune modification du jeu ni de sa sauvegarde ; `docs/` hors liste blanche de Pages | Image 2000×667 (3:1), README mis à jour | Rendu sur GitHub non vérifié (pas encore publié) |
 | 30 nov. 2026 | Claude | Ajout du référentiel maître `docs/REFERENTIEL-LAST-SIGNAL.md` (établi le 30 nov. 2026, statuts [R]/[E]/[P]) et liens de lecture obligatoire dans `AGENTS.md` et `CLAUDE.md`. Documentation seule : **aucune modification du jeu, de sa sauvegarde ni des workflows** ; `docs/` n'est pas dans la liste blanche de Pages | Fichiers ajoutés, contenu copié tel que fourni par le propriétaire | Tests Node non exécutés (documentation seule, Node/npm indisponible dans cet environnement) ; les points [P] du référentiel restent à valider par le propriétaire |
