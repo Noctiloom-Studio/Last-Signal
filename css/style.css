@@ -766,3 +766,23 @@ body { display: grid; place-items: center; min-height: 0; }
 .game-shell .act small { color:#c0cbd2; }
 .game-shell .view-head h2 { color:#e1e9ed; }
 @media(prefers-reduced-motion:reduce) { .game-shell :is(.btn,.act,.nav-btn) { transition:none; } }
+
+/* LS-04D.1 — catalogues paginés. Un élément complet par page.
+   La carte seule peut défiler si les données dépassent la hauteur disponible. */
+.game-shell .catalogue-pager { display:grid; grid-template-columns:44px minmax(0,1fr) 44px; align-items:center; gap:5px; text-align:center; flex:none; }
+.game-shell .catalogue-pager .btn { width:44px; min-height:44px; font-size:23px; padding:0; }
+.game-shell .catalogue-page { grid-template-columns:minmax(0,1fr); min-width:0; min-height:0; }
+.game-shell .catalogue-page .card { min-height:0; gap:6px; padding:9px; }
+.game-shell .catalogue-page .card .c-head h3 { font-size:15px; }
+.game-shell .catalogue-page .card .desc { font-size:12px; }
+.game-shell .catalogue-page .card .foot .btn { min-width:96px; }
+.game-shell .game-content:is([data-view="modules"],[data-view="research"]) { display:grid; grid-template-rows:minmax(0,1fr); overflow:hidden; }
+.game-shell .game-content:is([data-view="modules"],[data-view="research"]) > .main { min-height:0; display:flex; flex-direction:column; }
+.game-shell .game-content:is([data-view="modules"],[data-view="research"]) .catalogue-page { flex:1 1 0; overflow-y:auto; overscroll-behavior:contain; align-content:start; }
+.game-shell .game-content[data-view="research"] .banner { padding:5px 7px; gap:5px; }
+.game-shell .game-content[data-view="research"] .banner .grow { min-width:0; }
+.game-shell .game-content[data-view="research"] .banner img.px { width:24px; height:24px; }
+.game-shell .game-content[data-view="research"] .banner h3 { font-size:13px; }
+.game-shell .game-content[data-view="research"] .banner p { font-size:11px; }
+.game-shell .game-content[data-view="modules"] .toolbar { gap:4px; }
+.game-shell .game-content[data-view="modules"] .toolbar .btn { min-width:44px; }

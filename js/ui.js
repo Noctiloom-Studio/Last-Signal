@@ -419,6 +419,21 @@
       costs, btn);
   }
 
+  // ---------- Pagination des catalogues (état d’interface uniquement)
+  function catalogue(el, B, grid, items, signature, render) {
+    let page = 0;
+    const count = h('span', {class:'num', 'aria-live':'polite'});
+    const prev = h('button', {class:'btn dark',type:'button','aria-label':'Page précédente',onclick:()=>{page=Math.max(0,page-1);B.b.run();}}, '‹');
+    const next = h('button', {class:'btn dark',type:'button','aria-label':'Page suivante',onclick:()=>{page=Math.min(Math.max(0,items().length-1),page+1);B.b.run();}}, '›');
+    const pager = h('div',{class:'catalogue-pager'},prev,count,next);
+    grid.classList.add('catalogue-page');
+    B.on(()=>{page=Math.max(0,Math.min(page,items().length-1));});
+    B.region(grid,()=>signature()+'|'+page,(g,RB)=>render(g,RB,items().slice(page,page+1)));
+    B.text(count,()=>items().length ? (page+1)+' / '+items().length : '0 / 0');
+    B.dis(prev,()=>page===0); B.dis(next,()=>page>=items().length-1);
+    el.append(grid,pager);
+  }
+
   // ---------- Modules
   VIEWS.modules = function (el, B) {
     const s = ui.s;
@@ -438,10 +453,9 @@
       const locked = DS.MODULES.filter(m => !DS.modUnlocked(s, m)).slice(0, 2);
       return unl.concat(locked);
     };
-    B.region(grid, () => list().map(m => m.id + (DS.modUnlocked(s, m) ? '+' : '-')).join() + (DS.c(s).E.autoAll ? 'A' : DS.c(s).E.autoTier1 ? 'a' : ''), (g, RB) => {
-      for (const m of list()) g.append(moduleCard(s, m, RB));
+    catalogue(el,B,grid,list,() => list().map(m => m.id + (DS.modUnlocked(s, m) ? '+' : '-')).join() + (DS.c(s).E.autoAll ? 'A' : DS.c(s).E.autoTier1 ? 'a' : ''), (g, RB, shown) => {
+      for (const m of shown) g.append(moduleCard(s, m, RB));
     });
-    el.append(grid);
   };
   function moduleCard(s, m, B) {
     if (!DS.modUnlocked(s, m)) {
@@ -506,8 +520,7 @@
     const avail = () => DS.RESEARCH.filter(r => !s.research[r.id] && DS.researchVisible(s, r))
       .sort((a, b) => (a.cost.data || 0) - (b.cost.data || 0));
     const grid = h('div', { class: 'grid' });
-    B.region(grid, () => avail().map(r => r.id).join(), (g, RB) => {
-      const list = avail();
+    catalogue(el,B,grid,avail,() => avail().map(r => r.id).join(), (g, RB, list) => {
       if (!list.length) g.append(h('p', { class: 'stat' }, 'Toutes les technologies disponibles dans ce secteur ont été recherchées.'));
       for (const r of list) {
         const costs = h('div', { class: 'costs' });
@@ -520,13 +533,11 @@
           h('div', { class: 'foot' }, costs, btn)));
       }
     });
-    el.append(grid);
     const next = h('p', { class: 'stat' });
     B.text(next, () => {
       const t = DS.RESEARCH.filter(r => !DS.researchVisible(s, r) && DS.TIER_SECTOR[r.tier] > s.sector).map(r => DS.TIER_SECTOR[r.tier]);
       return t.length ? 'De nouvelles technologies apparaîtront à partir du secteur ' + (Math.min(...t) + 1) + '.' : '';
     });
-    el.append(next);
     const done = h('div');
     B.region(done, () => Object.keys(s.research).join(), d => {
       const owned = DS.RESEARCH.filter(r => s.research[r.id]);
@@ -534,7 +545,8 @@
       d.append(h('h3', { class: 'section-title' }, img('check'), 'Technologies acquises (' + owned.length + ')'),
         h('div', { class: 'chips' }, owned.map(r => h('span', { class: 'chip', title: r.desc }, r.name + ' — ' + r.effect))));
     });
-    el.append(done);
+    const info=h('button',{class:'btn dark',type:'button',onclick:()=>ui.modal({title:'Archives scientifiques',icon:'flask',body:h('div',null,h('p',null,'Les technologies permanentes sont conservées lors des sauts.'),next,done),actions:[{label:'Fermer'}]})}, 'Archives scientifiques');
+    el.append(info);
   };
 
   // ---------- Équipage
@@ -607,8 +619,9 @@
     });
     el.append(active);
     const grid = h('div', { class: 'grid' });
-    B.region(grid, () => DS.EXPEDITIONS.map(x => DS.expUnlocked(s, x) ? 1 : 0).join(''), (g, RB) => {
-      for (const x of DS.EXPEDITIONS) {
+    el.append(h('h3', { class: 'section-title' }, img('radar'), 'Destinations'));
+    catalogue(el,B,grid,()=>DS.EXPEDITIONS,() => DS.EXPEDITIONS.map(x => DS.expUnlocked(s, x) ? 1 : 0).join(''), (g, RB, shown) => {
+      for (const x of shown) {
         if (!DS.expUnlocked(s, x)) {
           g.append(h('article', { class: 'card frame locked' }, h('div', { class: 'c-head' }, img(x.icon), h('div', { class: 'grow' }, h('h3', null, x.name), h('p', { class: 'desc' }, x.desc))),
             h('div', { class: 'stat' }, img('lock'), 'Condition : ', h('b', null, x.lock))));
@@ -625,7 +638,7 @@
           h('div', { class: 'stat' }, img('clock'), time), rewards, h('div', { class: 'foot' }, costs, btn)));
       }
     });
-    el.append(h('h3', { class: 'section-title' }, img('radar'), 'Destinations'), grid);
+
   };
 
   // ---------- Navigation
