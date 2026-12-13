@@ -1000,8 +1000,9 @@
     ui.newTabs.delete(tab);
     ui.viewSig = null;
     ui.render(true);
-    const main = $('main');
-    if (main.getBoundingClientRect().top < 0) main.scrollIntoView({ block: 'start' });
+    $('game-content').scrollTop = 0;
+    const active = $('mobile-nav').querySelector('.nav-btn.active');
+    if (active) active.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   };
   ui.cloudText = () => ({ local: 'Sauvegarde locale dans ce navigateur.', sync: 'Synchronisation avec votre compte…', ok: 'Sauvegarde aussi enregistrée sur votre compte.', off: 'Sauvegarde du compte indisponible : sauvegarde locale uniquement.', readonly: 'Accès en lecture seule : sauvegarde locale uniquement.' }[ui.cloud] || '');
 

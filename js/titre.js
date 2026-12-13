@@ -7,7 +7,7 @@
 
   // ------------------------------------------------------------------ styles
   const CSS = `
-  #ls-titre{ position:fixed; inset:0; z-index:9000; overflow:hidden; background:var(--void,#050914);
+  #ls-titre{ position:absolute; inset:0; z-index:9000; overflow:hidden; background:var(--void,#050914);
     font-family:var(--font-ui,'Chakra Petch',system-ui,sans-serif); color:var(--ink,#e8f1ff); }
   #ls-titre[hidden]{ display:none !important; }
   #ls-titre .sky{ position:absolute; inset:0; width:100%; height:100%; image-rendering:pixelated; z-index:0; }
@@ -15,20 +15,20 @@
     background:linear-gradient(180deg, rgba(5,9,20,.72) 0%, rgba(5,9,20,.10) 24%, rgba(5,9,20,0) 50%, rgba(5,9,20,.4) 78%, rgba(5,9,20,.92) 100%); }
   #ls-titre .vin{ position:absolute; inset:0; z-index:1; pointer-events:none;
     background:radial-gradient(135% 105% at 50% 42%, transparent 52%, rgba(3,5,12,.6) 100%); }
-  #ls-titre .stage{ position:relative; z-index:2; min-height:100%; display:flex; flex-direction:column;
+  #ls-titre .stage{ position:relative; z-index:2; height:100%; overflow-y:auto; overscroll-behavior:contain; display:flex; flex-direction:column;
     padding:max(18px,env(safe-area-inset-top,0px)) max(18px,env(safe-area-inset-right,0px)) max(18px,env(safe-area-inset-bottom,0px)) max(18px,env(safe-area-inset-left,0px)); box-sizing:border-box; }
   #ls-titre .hero{ flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; gap:14px; }
   #ls-titre .eyebrow{ display:inline-flex; align-items:center; gap:10px; font:600 13px var(--font-px,'Tektur',sans-serif);
     letter-spacing:.26em; text-transform:uppercase; color:var(--cyan,#46d8ff); }
   #ls-titre .blip{ width:8px; height:8px; border-radius:50%; background:var(--cyan,#46d8ff); box-shadow:0 0 8px var(--cyan,#46d8ff); animation:ls-blip 1.8s ease-in-out infinite; }
-  #ls-titre .logo{ font:700 clamp(46px,13vw,108px)/0.9 var(--font-px,'Tektur',sans-serif); letter-spacing:.04em; text-wrap:balance;
+  #ls-titre .logo{ font:700 clamp(34px,13cqw,70px)/0.9 var(--font-px,'Tektur',sans-serif); letter-spacing:.04em; text-wrap:balance;
     background:linear-gradient(180deg,#fff 0%,#bfe8ff 45%,#4aa8ff 100%); -webkit-background-clip:text; background-clip:text; color:transparent;
     filter:drop-shadow(0 2px 0 #0a1a3a) drop-shadow(0 0 16px rgba(70,180,255,.4)); margin:0; }
   #ls-titre .mark{ width:min(300px,72%); height:2px; position:relative; background:linear-gradient(90deg,transparent,var(--cyan,#46d8ff),transparent); }
   #ls-titre .mark i{ position:absolute; left:50%; top:-5px; width:11px; height:11px; margin-left:-6px; transform:rotate(45deg); border:2px solid var(--cyan,#46d8ff); background:var(--void,#050914); }
   #ls-titre .tagline{ font:500 clamp(14px,2.4vw,18px) var(--font-ui,sans-serif); color:var(--ink-2,#a3b6d2); letter-spacing:.04em; max-width:46ch; margin:6px 0 0; }
   #ls-titre .menu{ display:flex; gap:12px; flex-wrap:wrap; justify-content:center; align-items:stretch; }
-  #ls-titre .menu .btn{ flex:1 1 200px; max-width:260px; justify-content:flex-start; }
+  #ls-titre .menu .btn{ flex:1 1 100%; max-width:none; justify-content:flex-start; }
   #ls-titre .menu .btn .sub{ font:500 12px var(--font-ui,sans-serif); opacity:.85; letter-spacing:.02em; text-shadow:none; margin-left:auto; }
   #ls-titre .foot{ display:flex; gap:12px; align-items:center; justify-content:center; flex-wrap:wrap;
     font:500 13px var(--font-ui,sans-serif); color:var(--ink-3,#6c81a2); letter-spacing:.05em; margin-top:14px; }
@@ -36,7 +36,7 @@
   #ls-titre .sep{ color:#2a3b5c; }
   #ls-titre .sheet{ position:absolute; inset:0; z-index:3; display:none; place-items:center; background:rgba(3,6,14,.74); padding:18px; }
   #ls-titre .sheet.on{ display:grid; }
-  #ls-titre .card{ width:min(540px,96vw); max-height:88vh; overflow:auto; }
+  #ls-titre .card{ width:min(540px,100%); max-height:100%; overflow:auto; }
   #ls-titre .card .panel-b{ padding:16px; }
   #ls-titre .card label{ display:block; font:600 12px var(--font-px,'Tektur',sans-serif); text-transform:uppercase; letter-spacing:.1em; color:var(--cyan,#46d8ff); margin:14px 0 6px; }
   #ls-titre .card textarea{ width:100%; min-height:78px; resize:vertical; font:500 13px/1.45 var(--font-ui,sans-serif); color:var(--ink,#e8f1ff);
@@ -98,7 +98,7 @@
         '<div class="row"><button class="btn" data-act="load">Charger le code</button></div>' +
         '<div class="msg" role="status"></div>' +
       '</div></div></div>';
-    document.body.appendChild(root);
+    document.getElementById('game-shell').appendChild(root);
     btnContinue = root.querySelector('[data-act="continue"]');
     contInfo = btnContinue.querySelector('.sub');
     sheet = root.querySelector('.sheet');
@@ -170,6 +170,7 @@
       sheet.querySelectorAll('.row')[1].innerHTML = '<button class="btn" data-act="load">Charger le code</button>';
       closeSheet();
       root.hidden = false;
+      resize();
       root.removeEventListener('click', onClick); root.addEventListener('click', onClick);
       if (!still) startScene(); else renderOnce();
     },
@@ -314,7 +315,8 @@
   function resize() {
     if (!cvs) return;
     dpr = Math.max(1, Math.min(2, Math.round(window.devicePixelRatio || 1)));
-    BW = Math.ceil(window.innerWidth / ART); BH = Math.ceil(window.innerHeight / ART);
+    const frame = root.getBoundingClientRect();
+    BW = Math.max(1, Math.ceil(frame.width / ART)); BH = Math.max(1, Math.ceil(frame.height / ART));
     buf.width = BW; buf.height = BH; bufImg = bx.createImageData(BW, BH); D = bufImg.data; D32 = new Uint32Array(D.buffer);
     cvs.width = BW * ART * dpr; cvs.height = BH * ART * dpr; cvs.style.width = (BW * ART) + 'px'; cvs.style.height = (BH * ART) + 'px';
     cx = Math.round(BW * 0.72); cy = Math.round(BH * 0.30); sunR = Math.max(12, Math.round(BH * 0.075));
