@@ -768,7 +768,8 @@
   VIEWS.anomalies = function (el, B) {
     const s = ui.s;
     viewHead(el, 'anomalies');
-    el.append(h('p', { class: 'stat' }, img('anomaly'), 'Entrer dans une anomalie réinitialise le cycle en cours, sans gain d’échos. Dans une anomalie, le bonus des échos, les protocoles ARK et le Spécimen sont muets. Atteignez l’objectif de métal pour la stabiliser : la récompense est permanente.'));
+    const rules=h('p',{class:'stat'},img('anomaly'),'Entrer dans une anomalie réinitialise le cycle en cours, sans gain d’échos. Dans une anomalie, le bonus des échos, les protocoles ARK et le Spécimen sont muets. Atteignez l’objectif de métal pour la stabiliser : la récompense est permanente.');
+    el.append(detailButton('Règles des anomalies','Règles des anomalies','anomaly',rules));
     const activeBox = h('div');
     B.region(activeBox, () => s.anomaly.active || '', (a, RB) => {
       const an = DS.ANOMALIES.find(x => x.id === s.anomaly.active);
@@ -780,22 +781,23 @@
     });
     el.append(activeBox);
     const grid = h('div', { class: 'grid' });
-    for (const an of DS.ANOMALIES) {
+    catalogue(el,B,grid,()=>DS.ANOMALIES,()=>DS.ANOMALIES.map(an=>an.id).join(),(g,RB,shown)=>{
+    for (const an of shown) {
       const state = h('span', { class: 'pill' });
       const btn = h('button', { class: 'btn violet', type: 'button', onclick: () => ui.confirmAnomaly(an) }, img('anomaly'), 'Entrer');
-      B.text(state, () => (s.anomaly.done[an.id] ? 'Stabilisée' : s.anomaly.active === an.id ? 'En cours' : 'Instable'));
-      B.attr(state, 'class', () => 'pill ' + (s.anomaly.done[an.id] ? 'green' : s.anomaly.active === an.id ? 'amber' : ''));
-      B.dis(btn, () => !!s.anomaly.done[an.id] || !!s.anomaly.active);
+      RB.text(state, () => (s.anomaly.done[an.id] ? 'Stabilisée' : s.anomaly.active === an.id ? 'En cours' : 'Instable'));
+      RB.attr(state, 'class', () => 'pill ' + (s.anomaly.done[an.id] ? 'green' : s.anomaly.active === an.id ? 'amber' : ''));
+      RB.dis(btn, () => !!s.anomaly.done[an.id] || !!s.anomaly.active);
       const card = h('article', { class: 'card frame' },
         h('div', { class: 'c-head' }, img(an.icon), h('div', { class: 'grow' }, h('h3', null, an.name), h('p', { class: 'desc' }, an.desc)), state),
         h('div', { class: 'stat' }, img('anomaly'), h('span', null, 'Handicap : ', h('b', { class: 'neg' }, an.handicap))),
         h('div', { class: 'stat' }, img('target'), h('span', null, 'Objectif : ', h('b', null, fmt(an.goal) + ' métal récupérés'))),
         h('div', { class: 'stat' }, img('star'), h('span', null, 'Récompense : ', h('b', { class: 'pos' }, an.reward))),
         h('div', { class: 'foot' }, h('span'), btn));
-      B.cls(card, 'done', () => !!s.anomaly.done[an.id]);
-      grid.append(card);
+      RB.cls(card, 'done', () => !!s.anomaly.done[an.id]);
+      g.append(card);
     }
-    el.append(grid);
+    });
   };
 
   // ---------- Signal
@@ -808,7 +810,7 @@
       w.append(h('div', { class: 'victory frame hot' }, h('h2', null, 'Le Dernier Signal est parti'), h('p', null, 'L’ARCHE-09 a accompli sa mission. Vous pouvez continuer à explorer, à sauter et à émettre : le voyage est désormais sans fin.')));
     });
     el.append(won);
-    el.append(h('p', { class: 'stat' }, img('antenna'), 'Depuis la Porte du Silence, une antenne assez grande pourrait joindre la Terre. Chaque émission du Signal remet le voyage à zéro (secteurs, échos, archives et Spécimen), mais rapporte des fragments de signal aux effets permanents.'));
+    const signalRules=h('p',{class:'stat'},img('antenna'),'Depuis la Porte du Silence, une antenne assez grande pourrait joindre la Terre. Chaque émission du Signal remet le voyage à zéro (secteurs, échos, archives et Spécimen), mais rapporte des fragments de signal aux effets permanents.');
     // antenne
     const ant = h('div', { class: 'panel-b', style: 'display:grid;gap:10px' });
     B.region(ant, () => s.signal.antenna + ':' + !!s.research.antenna, (a, RB) => {
@@ -835,10 +837,10 @@
     const emit = h('button', { class: 'btn orange big wide', type: 'button', onclick: () => ui.confirmEmit() }, img('fragment'), 'Émettre le Signal');
     B.dis(emit, () => DS.fragGain(s) < 1);
     const emitBox = h('div', { class: 'panel-b', style: 'display:grid;gap:12px' }, h('dl', { class: 'kv' }, h('dt', null, 'Échos gagnés pendant ce voyage'), earned, h('dt', null, 'Fragments à l’émission'), gain), emit);
-    el.append(h('div', { class: 'split' }, panel('antenna', 'Antenne de transmission', ant, 'hot'), panel('fragment', 'Émission', emitBox)));
+    el.append(h('div',{class:'signal-core'},panel('antenna','Antenne de transmission',ant,'hot'),panel('fragment','Émission',emitBox)));
     const frag = h('span', { class: 'num' });
     B.text(frag, () => fmt(s.signal.fragments));
-    el.append(h('h3', { class: 'section-title' }, img('fragment'), 'Améliorations du Signal — ', frag, ' fragments'));
+    const upgradeHead=h('h3',{class:'section-title'},img('fragment'),'Améliorations du Signal — ',frag,' fragments');
     const grid = h('div', { class: 'grid' });
     for (const u of DS.SIGNAL_UPG) {
       const lvl = h('span', { class: 'lvl num' }), cost = h('span', { class: 'cost' });
@@ -850,7 +852,7 @@
       B.dis(btn, () => maxed() || s.signal.fragments < DS.signalCost(s, u));
       grid.append(h('article', { class: 'card frame' + (u.final ? ' hot' : '') }, h('div', { class: 'c-head' }, img(u.icon), h('div', { class: 'grow' }, h('h3', null, u.name), h('p', { class: 'desc' }, u.text)), lvl), h('div', { class: 'foot' }, cost, btn)));
     }
-    el.append(grid);
+    el.append(h('div',{class:'screen-detail-actions'},detailButton('Fragments','Améliorations du Signal','fragment',h('div',{class:'detail-stack'},upgradeHead,grid)),detailButton('Mission','Le Dernier Signal','antenna',signalRules)));
   };
 
   // ---------- Journal
@@ -872,7 +874,7 @@
     stat('Brèches dans la coque', () => fmt(s.stats.breaches));
     stat('Membres d’équipage perdus', () => fmt(s.stats.crewLost));
     stat('Émissions du Signal', () => fmt(s.signal.emissions));
-    el.append(h('div', { class: 'split' }, panel('journal', 'Transmissions', h('div', { class: 'panel-b' }, log)), panel('star', 'Statistiques', h('div', { class: 'panel-b' }, kv))));
+    el.append(panel('journal','Transmissions',h('div',{class:'panel-b'},log),'journal-panel'),detailButton('Statistiques','Statistiques de survie','star',kv));
   };
 
   // ---------- Options
@@ -923,8 +925,13 @@
     const danger = h('div', { class: 'panel-b' },
       h('div', { class: 'opt-row' }, h('div', null, h('h4', null, 'Recommencer de zéro'), h('p', null, 'Efface toute la progression, archives et fragments compris.')),
         h('button', { class: 'btn red', type: 'button', onclick: () => ui.confirmReset() }, 'Effacer')),
-      h('p', { class: 'stat', style: 'margin-top:8px' }, 'Last Signal v' + DS.VERSION + ' — jeu incrémental de survie spatiale. La partie est enregistrée dans ce navigateur, et sur votre compte quand c’est possible.'));
-    el.append(h('div', { class: 'options' }, panel('cloud', 'Sauvegarde', save, 'hot'), panel('gear', 'Affichage', display), panel('journal', 'Raccourcis clavier', keys), panel('anomaly', 'Zone dangereuse', danger)));
+      h('p', { class: 'stat', style: 'margin-top:8px' }, 'Last Signal — jeu incrémental de survie spatiale. La partie est enregistrée dans ce navigateur, et sur votre compte quand c’est possible.'));
+    const options=h('div',{class:'options options-hub'});
+    for(const [icon,title,desc,body] of [['cloud','Sauvegarde','Enregistrer, exporter ou importer une partie.',save],['gear','Affichage','Notation, animations et nombres flottants.',display],['journal','Raccourcis clavier','Toutes les commandes du cockpit.',keys],['anomaly','Zone dangereuse','Réinitialisation de la progression.',danger]]) {
+      const button=h('button',{class:'btn option-tile',type:'button',onclick:()=>ui.modal({title,icon,body,actions:[{label:'Fermer'}]})},img(icon),h('span',{class:'option-copy'},h('b',null,title),h('small',null,desc)),h('span',{'aria-hidden':'true'},'›'));
+      options.append(button);
+    }
+    el.append(options);
   };
 
   // ------------------------------------------------------------------ fenêtres modales

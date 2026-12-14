@@ -820,3 +820,33 @@ body { display: grid; place-items: center; min-height: 0; }
 .game-shell .game-content[data-view="specimen"] .feed-row .btns { grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px; }
 .game-shell .game-content[data-view="specimen"] .feed-row .btn { min-height:44px; }
 .game-shell .game-content[data-view="specimen"] .feed-row .stat { font-size:11px; }
+
+/* LS-04D.3 — anomalies, signal, journal et options. */
+.game-shell .game-content:is([data-view="anomalies"],[data-view="signal"],[data-view="journal"],[data-view="options"]) { display:grid;grid-template-rows:minmax(0,1fr);overflow:hidden; }
+.game-shell .game-content:is([data-view="anomalies"],[data-view="signal"],[data-view="journal"],[data-view="options"]) > .main { display:flex;flex-direction:column;min-height:0;gap:5px; }
+.game-shell .game-content[data-view="anomalies"] .catalogue-page { flex:1 1 0;min-height:0;overflow-y:auto;align-content:start; }
+.game-shell .game-content[data-view="anomalies"] .main > div:empty,.game-shell .game-content[data-view="signal"] .main > div:empty { display:none; }
+.game-shell .game-content[data-view="anomalies"] .banner { padding:6px;gap:5px; }
+.game-shell .game-content[data-view="anomalies"] .banner .grow { min-width:0; }
+.game-shell .game-content[data-view="anomalies"] .banner img.px { width:28px;height:28px; }
+.game-shell .game-content[data-view="anomalies"] .banner h3 { font-size:14px; }
+.game-shell .game-content[data-view="signal"] .signal-core { flex:1 1 0;min-height:0;overflow-y:auto;display:grid;align-content:start;gap:5px; }
+.game-shell .game-content[data-view="signal"] .signal-core .panel-b { gap:5px!important; }
+.game-shell .game-content[data-view="signal"] .signal-core .feed-row { display:grid;grid-template-columns:24px minmax(0,1fr);gap:4px;padding:4px 0; }
+.game-shell .game-content[data-view="signal"] .signal-core .feed-row > .btn { grid-column:1/-1; }
+.game-shell .game-content[data-view="signal"] .signal-core .feed-row > img { width:24px;height:24px; }
+.game-shell .game-content[data-view="signal"] .victory { padding:6px; }
+.game-shell .game-content[data-view="signal"] .victory h2 { font-size:16px; }
+.game-shell .game-content[data-view="signal"] .victory p { font-size:11px; }
+.game-shell .journal-panel { flex:1 1 0;min-height:0;display:grid;grid-template-rows:auto minmax(0,1fr); }
+.game-shell .journal-panel > .panel-b { overflow-y:auto;min-height:0;overscroll-behavior:contain; }
+.game-shell .journal-panel .log.full .log-line { grid-template-columns:18px 42px minmax(0,1fr);font-size:12px;gap:4px; }
+.game-shell .options-hub { flex:1 1 0;min-height:0;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:repeat(4,minmax(44px,1fr));align-items:stretch;overflow-y:auto; }
+.game-shell .option-tile { display:grid;grid-template-columns:clamp(24px,8cqw,40px) minmax(0,1fr) 12px;align-items:center;text-align:left;gap:7px;padding:7px 9px;min-height:44px; }
+.game-shell .option-tile img.px { width:100%;height:auto; }
+.game-shell .option-copy { display:grid;gap:3px;min-width:0; }
+.game-shell .option-copy b { font-size:14px; }
+.game-shell .option-copy small { color:var(--ink-2);font-size:11px;line-height:1.2;font-family:var(--font-ui); }
+.game-shell .modal .opt-row { flex-wrap:wrap;gap:6px; }
+.game-shell .modal .opt-row > div { min-width:0; }
+.game-shell .modal textarea.code { width:100%; }
