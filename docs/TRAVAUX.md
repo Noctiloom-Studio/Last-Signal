@@ -8,7 +8,7 @@ Qui travaille sur quoi en ce moment. Consulter cette liste **avant de modifier u
 
 | Depuis | Qui | Travail | Fichiers concernés |
 | --- | --- | --- | --- |
-| 13 déc. 2026 | ChatGPT | LS-04D.3 : anomalies, signal, journal et options, recette à poursuivre | css/style.css, js/ui.js, docs/TRAVAUX.md |
+| 13 déc. 2026 | ChatGPT | LS-04E : titre Reborn, recette à poursuivre | js/titre.js, assets/title/reborn.png, docs/TRAVAUX.md |
 
 ## Erreurs remontées
 
@@ -45,6 +45,7 @@ Une ligne par travail terminé, la plus récente en haut.
 
 | Date | Qui | Travail | Vérifié | Non vérifié |
 | --- | --- | --- | --- | --- |
+| 14 déc. 2026 | ChatGPT | LS-04E : illustration approuvée sans slogan transférée via Drive, titre statique, menu natif à quatre commandes et fenêtres de code. Contrat de démarrage conservé ; aucune modification du moteur ou de la logique de sauvegarde. | Relecture statique | CI et recette visuelle à réaliser ; menu recréé en CSS, illustration cadrée au-dessus de ses boutons dessinés. |
 | 14 déc. 2026 | ChatGPT | LS-04D.3 : anomalies paginées, signal centré sur l’antenne et l’émission, améliorations et règles en fenêtres, journal à défilement local, options en quatre accès. Retrait de l’affichage du numéro de version conformément aux règles. Aucun changement de logique de sauvegarde ou moteur. | Relecture statique ; CI LS-04D.2 réussie | CI, recette navigateur, confirmations et accès aux options à vérifier ; défilement local conservé pour contenus longs. |
 | 14 déc. 2026 | ChatGPT | LS-04D.2 : postes paginés, détails équipage, carte et archives en fenêtres, navigation et cuve compactes, mues séparées. Aucun changement de moteur, sauvegarde ou conditions. | Relecture statique ; CI LS-04D.1 réussie | CI et recette navigateur à effectuer, défilement local conservé pour panneaux longs. |
 | 13 déc. 2026 | ChatGPT | LS-04D.1 : pagination des modules, recherches et destinations ; archives scientifiques en fenêtre ; commandes de page fixes pour modules et recherche. Les coûts, effets et déverrouillages sont inchangés. | Relecture statique ; CI LS-04C réussie | CI et recette navigateur à effectuer. Défilement local des cartes longues conservé ; expéditions et autres écrans à finaliser. |
