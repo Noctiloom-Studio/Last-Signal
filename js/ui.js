@@ -549,6 +549,10 @@
     el.append(info);
   };
 
+  // Panneaux de détail : mêmes nœuds et liaisons, sans recopier les données du jeu.
+  function detailButton(label, title, icon, body) {
+    return h('button',{class:'btn dark',type:'button',onclick:()=>ui.modal({title,icon,body,actions:[{label:'Fermer'}]})},label);
+  }
   // ---------- Équipage
   VIEWS.crew = function (el, B) {
     const s = ui.s;
@@ -576,25 +580,26 @@
     });
     el.append(h('div', { class: 'banner frame hot' }, img('crew'), h('div', { class: 'grow' },
       h('h3', null, 'Équipage éveillé : ', total),
-      h('div', { class: 'stat' }, 'Sans affectation : ', free, ' • Consommation : ', o2, ' ', food), crewRow, reason),
+      h('div', { class: 'stat' }, 'Sans affectation : ', free, ' • Consommation : ', o2, ' ', food)),
     h('div', { style: 'display:grid;gap:8px;justify-items:end' }, costs, wake)));
 
-    const roles = h('div', { class: 'roles' });
-    for (const ro of DS.ROLES) {
+    const roles = h('div', { class: 'roles catalogue-roles' });
+    catalogue(el,B,roles,()=>DS.ROLES,()=>DS.ROLES.map(ro=>ro.id).join(),(g,RB,shown)=>{
+    for (const ro of shown) {
       const n = h('b', { class: 'num' }), bonus = h('span', { class: 'pill green' }), per = h('p', { class: 'desc' });
       const minus = h('button', { class: 'btn small dark', type: 'button', 'aria-label': 'Retirer un ' + ro.one.toLowerCase(), onclick: act(() => DS.assign(s, ro.id, -1)) }, '−');
       const plus = h('button', { class: 'btn small', type: 'button', 'aria-label': 'Affecter un ' + ro.one.toLowerCase(), onclick: act(() => DS.assign(s, ro.id, 1)) }, '+');
-      B.text(n, () => s.crew.roles[ro.id] || 0);
-      B.text(per, () => '+' + Math.round(c().E.roleBonus * c().E.roleMult * 100) + ' % de production (' + ro.text + ') par membre affecté.');
-      B.text(bonus, () => 'Bonus actuel ×' + fmt(1 + c().E.roleBonus * c().E.roleMult * (s.crew.roles[ro.id] || 0)));
-      B.dis(minus, () => !(s.crew.roles[ro.id] > 0));
-      B.dis(plus, () => s.crew.total - DS.assigned(s) <= 0);
-      roles.append(h('article', { class: 'card frame' },
+      RB.text(n, () => s.crew.roles[ro.id] || 0);
+      RB.text(per, () => '+' + Math.round(c().E.roleBonus * c().E.roleMult * 100) + ' % de production (' + ro.text + ') par membre affecté.');
+      RB.text(bonus, () => 'Bonus actuel ×' + fmt(1 + c().E.roleBonus * c().E.roleMult * (s.crew.roles[ro.id] || 0)));
+      RB.dis(minus, () => !(s.crew.roles[ro.id] > 0));
+      RB.dis(plus, () => s.crew.total - DS.assigned(s) <= 0);
+      g.append(h('article', { class: 'card frame' },
         h('div', { class: 'c-head' }, img(ro.icon), h('div', { class: 'grow' }, h('h3', null, ro.name), per)),
         bonus, h('div', { class: 'foot' }, h('div', { class: 'stepper' }, minus, n, plus))));
     }
-    el.append(h('h3', { class: 'section-title' }, img('tools'), 'Postes'), roles);
-    el.append(h('p', { class: 'stat' }, img('anomaly'), 'Si l’oxygène ou les vivres viennent à manquer, la production chute de 65 % et un membre d’équipage meurt toutes les 45 secondes.'));
+    });
+    el.append(detailButton('Détails équipage','État de l’équipage','crew',h('div',{class:'detail-stack'},crewRow,reason,h('p',{class:'stat'},img('anomaly'),'Si l’oxygène ou les vivres viennent à manquer, la production chute de 65 % et un membre d’équipage meurt toutes les 45 secondes.'))));
   };
 
   // ---------- Expéditions
@@ -661,7 +666,7 @@
       map.append(h('div', { class: 'node ' + (i < s.sector ? 'past' : i === s.sector ? 'cur' : 'next') },
         h('img', { src: DS.planetURL(sc.planet, 44, 3 + i * 5), alt: '' }), h('span', null, i <= s.sector + 1 ? sc.name : '???')));
     }
-    el.append(h('section', { class: 'frame' }, map));
+    const mapPanel=h('section',{class:'frame'},map);
 
     // saut
     const gain = h('dd', { class: 'num' }), runM = h('dd', { class: 'num' }), nextAt = h('dd', { class: 'num' }), mult = h('dd', { class: 'num' }), why = h('p', { class: 'stat' });
@@ -690,7 +695,7 @@
         h('div', { class: 'big-num' }, avail, h('small', { style: 'text-align:left' }, 'échos disponibles')),
         h('p', { class: 'stat' }, 'Bonus passif sur le métal, les données et les alliages : ', passive),
         h('p', { class: 'stat' }, 'Le bonus dépend de tous les échos gagnés, même dépensés. Les archives ci-dessous sont conservées d’un saut à l’autre.')));
-    el.append(h('div', { class: 'split' }, jump, echoes));
+    el.append(jump);
 
     const grid = h('div', { class: 'grid' });
     for (const a of DS.ARCHIVES) {
@@ -704,7 +709,7 @@
       B.dis(btn, () => maxed() || s.echoes < DS.archiveCost(s, a));
       grid.append(h('article', { class: 'card frame' }, h('div', { class: 'c-head' }, img(a.icon), h('div', { class: 'grow' }, h('h3', null, a.name), txt), lvl), h('div', { class: 'foot' }, cost, btn)));
     }
-    el.append(h('h3', { class: 'section-title' }, img('echo'), 'Archives stellaires'), grid);
+    el.append(h('div',{class:'screen-detail-actions'},detailButton('Carte stellaire','Carte stellaire','radar',mapPanel),detailButton('Échos et archives','Échos et archives stellaires','echo',h('div',{class:'detail-stack'},echoes,grid))));
   };
   function autoJumpBox(s, B) {
     const box = h('div');
@@ -756,7 +761,7 @@
       B.cls(row, 'on', () => s.specimen.level >= st.lvl);
       stages.append(row);
     }
-    el.append(h('div', { class: 'split' }, panel('food', 'Nourrir le Spécimen', feed), panel('specimen', 'Mues', stages)));
+    el.append(panel('food', 'Nourrir le Spécimen', feed),detailButton('Mues et évolutions','Mues du Spécimen','specimen',stages));
   };
 
   // ---------- Anomalies

@@ -786,3 +786,37 @@ body { display: grid; place-items: center; min-height: 0; }
 .game-shell .game-content[data-view="research"] .banner p { font-size:11px; }
 .game-shell .game-content[data-view="modules"] .toolbar { gap:4px; }
 .game-shell .game-content[data-view="modules"] .toolbar .btn { min-width:44px; }
+
+/* LS-04D.2 — écrans de gestion à commandes réservées. Les détails longs
+   restent accessibles dans des fenêtres ; les cartes seules peuvent défiler. */
+.game-shell .game-content:is([data-view="crew"],[data-view="nav"],[data-view="specimen"]) { display:grid;grid-template-rows:minmax(0,1fr);overflow:hidden; }
+.game-shell .game-content:is([data-view="crew"],[data-view="nav"],[data-view="specimen"]) > .main { display:flex;flex-direction:column;min-height:0;gap:5px; }
+.game-shell .game-content:is([data-view="crew"],[data-view="nav"],[data-view="specimen"]) .view-head p { font-size:11px; }
+.game-shell .game-content[data-view="crew"] .banner { padding:7px;gap:5px; }
+.game-shell .game-content[data-view="crew"] .banner .grow { min-width:0; }
+.game-shell .game-content[data-view="crew"] .banner > img.px { width:32px;height:32px; }
+.game-shell .game-content[data-view="crew"] .banner h3 { font-size:15px; }
+.game-shell .game-content[data-view="crew"] .banner > div:last-child { width:100%;justify-items:stretch!important;gap:4px!important; }
+.game-shell .catalogue-roles { flex:1 1 0;min-height:0;overflow-y:auto;align-content:start; }
+.game-shell .catalogue-roles .stepper { width:100%;display:grid;grid-template-columns:44px minmax(0,1fr) 44px; }
+.game-shell .catalogue-roles .stepper .btn { min-width:44px;min-height:44px;font-size:20px; }
+.game-shell .detail-stack { display:grid;gap:8px;min-width:0; }
+.game-shell .screen-detail-actions { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;flex:none; }
+.game-shell .game-content[data-view="nav"] .hero:not(#ls-titre .hero) { flex-direction:row;text-align:left;flex:none; }
+.game-shell .game-content[data-view="nav"] .hero .planet-big { width:clamp(48px,18cqw,90px);height:auto; }
+.game-shell .game-content[data-view="nav"] .hero h2 { font-size:16px; }
+.game-shell .game-content[data-view="nav"] .hero p { font-size:11px; }
+.game-shell .game-content[data-view="nav"] .hero .chips { margin-top:4px!important; }
+.game-shell .game-content[data-view="nav"] > .main > section:not(.hero) { flex:1 1 0;min-height:0;overflow-y:auto; }
+.game-shell .game-content[data-view="nav"] > .main > section:not(.hero) .panel-b { gap:5px!important; }
+.game-shell .game-content[data-view="nav"] .kv { font-size:12px; }
+.game-shell .game-content[data-view="specimen"] .spec-wrap { flex:none;display:grid;grid-template-columns:clamp(64px,25cqw,120px) minmax(0,1fr);gap:6px;padding:7px; }
+.game-shell .game-content[data-view="specimen"] .tank { width:100%;height:auto;aspect-ratio:1; }
+.game-shell .game-content[data-view="specimen"] .spec-wrap .grow { min-width:0;gap:3px; }
+.game-shell .game-content[data-view="specimen"] .spec-wrap .stat { font-size:11px; }
+.game-shell .game-content[data-view="specimen"] > .main > section:not(.spec-wrap) { flex:1 1 0;min-height:0;overflow-y:auto; }
+.game-shell .game-content[data-view="specimen"] .feed-row { display:grid;grid-template-columns:20px minmax(0,1fr);gap:4px;padding:5px 0; }
+.game-shell .game-content[data-view="specimen"] .feed-row > img { width:20px;height:20px; }
+.game-shell .game-content[data-view="specimen"] .feed-row .btns { grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px; }
+.game-shell .game-content[data-view="specimen"] .feed-row .btn { min-height:44px; }
+.game-shell .game-content[data-view="specimen"] .feed-row .stat { font-size:11px; }
