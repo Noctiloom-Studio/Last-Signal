@@ -270,3 +270,14 @@ test('interface : « Améliorer » après le niveau 0, carte payable repérée, 
   assert.ok(/repeating-linear-gradient/.test(bloc), 'texture de barre absente');
   assert.ok(/\.btn:disabled\s*\{\s*border-style:dashed/.test(bloc), 'état désactivé non distinct');
 });
+
+// ---------------------------------------------------------------------------------------------- système « verre sombre » (LS-12)
+test('modernisation : système de design en verre, sans bordures en image, mouvement réduit respecté', () => {
+  const css = lire('css', 'style.css'), ui = lire('js', 'ui.js');
+  const bloc = css.slice(css.indexOf('LS-12'));
+  assert.ok(/\.game-shell \.frame\s*\{[^}]*border-image:none[^}]*border-radius:var\(--g-r\)/.test(bloc), 'les panneaux doivent être arrondis, sans bordure en image');
+  assert.ok(/:is\(\.btn,\.act,\.nav-btn,\.choice,\.tool-btn,\.sector-card,\.m-close\)\s*\{[^}]*border-image:none/.test(bloc), 'boutons encore biseautés');
+  assert.ok(/backdrop-filter:blur/.test(bloc), 'verre dépoli absent');
+  assert.ok(/prefers-reduced-motion:reduce/.test(bloc), 'mouvement réduit non respecté dans le nouveau système');
+  assert.ok(/B\.hide\(pager/.test(ui), 'pager vide non masqué');
+});

@@ -1009,3 +1009,83 @@ body .mobile-nav .nav-btn, .game-shell .mobile-nav .nav-btn { font-size:11px; }
 .game-shell .bar > i { background-image:repeating-linear-gradient(135deg, rgba(255,255,255,.14) 0 2px, transparent 2px 6px), linear-gradient(180deg, color-mix(in srgb, var(--bc, var(--cyan)) 70%, #fff), var(--bc, var(--cyan))); }
 /* Bouton désactivé : lisible, mais clairement inactif (le pourquoi reste donné par le coût en rouge). */
 .game-shell .btn:disabled { border-style:dashed; }
+
+/* ===== LS-12 : système de design « verre sombre » (modernisation de l'interface, demande du propriétaire, 15 déc. 2026) =====
+   Remplace les cadres biseautés en image par des panneaux translucides aux coins arrondis. Les illustrations (vaisseau, fonds,
+   icônes) restent en pixel art. Aucune règle de jeu, aucun chiffre, aucune sauvegarde. */
+.game-shell {
+  --g-line:rgba(150,220,224,.16); --g-line-hi:rgba(150,230,234,.45);
+  --g-glass:linear-gradient(180deg,rgba(38,54,72,.74),rgba(15,23,34,.82));
+  --g-glass-flat:rgba(18,28,40,.62);
+  --g-accent:#5fd6da; --g-accent-deep:#2a8f98;
+  --g-r:16px; --g-r-sm:12px;
+  --g-shadow:0 10px 28px rgba(0,0,0,.38), inset 0 1px rgba(255,255,255,.07);
+  background:radial-gradient(ellipse at 80% -8%,rgba(60,120,140,.30),transparent 52%),radial-gradient(ellipse at 0% 108%,rgba(90,70,140,.22),transparent 55%),#0a0f17;
+}
+/* Panneaux */
+.game-shell .frame { border:1px solid var(--g-line); border-image:none; border-radius:var(--g-r); background-image:none; background:var(--g-glass); box-shadow:var(--g-shadow); }
+.game-shell .frame.hot { border-color:rgba(240,190,110,.5); background:linear-gradient(180deg,rgba(70,52,30,.70),rgba(26,20,14,.84)); box-shadow:0 10px 28px rgba(0,0,0,.38), 0 0 0 1px rgba(240,190,110,.10), inset 0 1px rgba(255,235,200,.10); }
+.game-shell .card:has(> .foot .btn:not(:disabled)), .game-shell .qcard:has(> .btn:not(:disabled)) { box-shadow:var(--g-shadow), inset 3px 0 0 #4fd19a; }
+.game-shell .panel-h { background:transparent; border:0; border-bottom:1px solid var(--g-line); color:#e6f1f4; }
+.game-shell .top, .game-shell .res-bar { background:transparent; border:0; }
+.game-shell .top { background:linear-gradient(180deg,rgba(14,22,32,.85),rgba(14,22,32,.0)); }
+/* Ressources : tuiles de verre */
+.game-shell :is(.res,.cockpit-vital) { border:1px solid var(--g-line); border-image:none; border-radius:var(--g-r-sm); background-image:none; background:var(--g-glass-flat); box-shadow:inset 0 1px rgba(255,255,255,.06); }
+.game-shell .res-name { color:#9fb4bf; font-weight:600; }
+.game-shell .res-val { color:#f2f8fa; font-weight:700; }
+/* Boutons : pleins, arrondis, sans biseau */
+.game-shell :is(.btn,.act,.nav-btn,.choice,.tool-btn,.sector-card,.m-close) {
+  border:1px solid var(--g-line); border-image:none; border-radius:var(--g-r-sm);
+  background-image:none; background:linear-gradient(180deg,rgba(70,92,112,.55),rgba(36,50,66,.70));
+  box-shadow:inset 0 1px rgba(255,255,255,.12), 0 2px 6px rgba(0,0,0,.28);
+  color:#eaf3f6; text-shadow:none; transition:transform .12s ease, filter .12s ease, border-color .12s ease, box-shadow .12s ease;
+}
+.game-shell :is(.btn,.act,.nav-btn,.choice,.tool-btn,.sector-card,.m-close):hover:not(:disabled) { border-image:none; border-color:var(--g-line-hi); filter:brightness(1.1); }
+.game-shell :is(.btn,.act,.nav-btn,.choice,.tool-btn,.sector-card,.m-close):active:not(:disabled) { transform:scale(.97); box-shadow:inset 0 2px 8px rgba(0,0,0,.4); }
+.game-shell :is(.btn,.act,.nav-btn,.choice,.tool-btn,.sector-card,.m-close):focus-visible { outline:2px solid var(--g-accent); outline-offset:2px; }
+/* Action principale (ambre) et achat (vert d'eau) */
+.game-shell :is(.btn.orange,.act.main) { border-image:none; border-color:rgba(255,214,150,.55); background:linear-gradient(180deg,#f2b967,#c98330); color:#241505; box-shadow:inset 0 1px rgba(255,255,255,.35), 0 4px 14px rgba(201,131,48,.35); }
+.game-shell .act.main b { color:#241505; text-shadow:none; }
+.game-shell .act.main small { color:#4a2f10; }
+.game-shell .btn.green { border-image:none; border-color:rgba(140,240,200,.5); background:linear-gradient(180deg,#3fcf98,#1f8f6c); color:#04170f; font-weight:700; box-shadow:inset 0 1px rgba(255,255,255,.30), 0 4px 14px rgba(40,170,120,.32); }
+.game-shell .btn.red { background:linear-gradient(180deg,#e0596a,#a02a3c); border-color:rgba(255,160,170,.5); color:#fff; }
+.game-shell .btn.violet { background:linear-gradient(180deg,#9a72e6,#5f3fa8); border-color:rgba(200,170,255,.5); color:#fff; }
+.game-shell .btn.dark { background:linear-gradient(180deg,rgba(60,78,96,.55),rgba(28,40,54,.70)); color:#cfdce2; }
+.game-shell :is(.btn.sel,.tool-btn.sel) { border-image:none; border-color:var(--g-accent); background:linear-gradient(180deg,rgba(95,214,218,.32),rgba(42,143,152,.32)); color:#eaffff; }
+.game-shell :is(.btn,.act,.choice):disabled { border-image:none; border-style:solid; border-color:rgba(150,220,224,.10); background:rgba(40,52,64,.55); color:#7f93a0; opacity:1; filter:none; box-shadow:none; }
+.game-shell .btn:disabled { border-style:solid; }
+.game-shell .act:disabled b, .game-shell .act:disabled small { color:#7f93a0; }
+/* Navigation du bas : barre de verre, onglet actif en pastille */
+.game-shell .mobile-nav { background:rgba(12,19,29,.82); -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px); border:0; border-top:1px solid var(--g-line); }
+.game-shell .nav-btn { border-color:transparent; background:transparent; box-shadow:none; color:#9fb4bf; }
+.game-shell .nav-btn:hover:not(:disabled) { background:rgba(255,255,255,.05); border-color:transparent; }
+.game-shell .nav-btn.active { border-image:none; border-color:rgba(95,214,218,.40); background:linear-gradient(180deg,rgba(95,214,218,.26),rgba(42,143,152,.22)); color:#eaffff; box-shadow:0 0 18px rgba(95,214,218,.20), inset 0 1px rgba(255,255,255,.12); }
+.game-shell .nav-btn.active::before { content:none; }
+.game-shell .nav-btn .new { background:var(--g-accent); color:#06242a; }
+/* Barres, pastilles, étiquettes */
+.game-shell .bar { background:rgba(255,255,255,.08); border:0; border-radius:999px; }
+.game-shell .bar > i { border-radius:999px; box-shadow:0 0 10px color-mix(in srgb, var(--bc, var(--cyan)) 45%, transparent); }
+.game-shell .hud-chip { border-radius:999px; border:1px solid var(--g-line); background:rgba(12,19,29,.78); -webkit-backdrop-filter:blur(8px); backdrop-filter:blur(8px); }
+.game-shell .tag, .game-shell .lvl { border-radius:999px; }
+.game-shell .cost { border-radius:10px; background:rgba(10,18,28,.70); border:1px solid var(--g-line); }
+.game-shell .cost.miss { border-color:rgba(255,120,140,.45); background:rgba(70,18,30,.60); }
+.game-shell .scene-wrap { border-radius:var(--g-r); overflow:hidden; border:1px solid var(--g-line); }
+.game-shell .scene-wrap canvas { border-radius:var(--g-r); }
+/* Fenêtres et notifications */
+.game-shell .modal-wrap { -webkit-backdrop-filter:blur(8px); backdrop-filter:blur(8px); background:rgba(4,8,14,.62); }
+.game-shell .modal { border:1px solid var(--g-line-hi); border-image:none; border-radius:20px; background:linear-gradient(180deg,rgba(32,46,62,.94),rgba(13,20,30,.97)); box-shadow:0 24px 60px rgba(0,0,0,.6), inset 0 1px rgba(255,255,255,.08); }
+.game-shell .modal .m-actions { background:linear-gradient(rgba(13,20,30,0),rgba(13,20,30,.97) 30%); }
+.game-shell .more-nav { border-radius:var(--g-r); border:1px solid var(--g-line-hi); background:linear-gradient(180deg,rgba(32,46,62,.95),rgba(13,20,30,.97)); }
+.game-shell .toast { border-radius:var(--g-r-sm); border:1px solid var(--g-line-hi); background:rgba(14,24,36,.92); -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px); }
+.game-shell .toast.good { border-color:rgba(100,230,170,.55); }
+.game-shell .toast.error { border-color:rgba(255,120,140,.55); }
+.game-shell .toast.gold { border-color:rgba(255,205,110,.55); }
+@media (prefers-reduced-motion:reduce) { .game-shell :is(.btn,.act,.nav-btn,.choice,.tool-btn,.sector-card,.m-close) { transition:none; } .game-shell :is(.btn,.act,.nav-btn,.choice,.tool-btn,.sector-card,.m-close):active:not(:disabled) { transform:none; } }
+/* Vignettes arrondies, sans cadre pixel */
+.game-shell .thumb, .game-shell .card .c-head .thumb { border:1px solid var(--g-line); border-radius:12px; background:rgba(8,14,22,.8); }
+/* Menu Options : cartes compactes en haut, au lieu d'être étirées sur toute la hauteur */
+.game-shell .options-hub { grid-template-rows:none; grid-auto-rows:minmax(76px,auto); align-content:start; gap:10px; min-height:0; }
+/* Pagination : pas de bandeau plein, un fondu discret */
+.game-shell .catalogue-pager { background:linear-gradient(rgba(10,15,23,0), rgba(10,15,23,.85) 40%); }
+.game-shell .catalogue-pager .btn { border-radius:12px; }
+.game-shell .catalogue-pager[hidden] { display:none; }

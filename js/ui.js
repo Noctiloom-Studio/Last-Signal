@@ -478,6 +478,7 @@
       return (a===b ? a : a+'–'+b)+' / '+t;
     });
     B.dis(prev,()=>page===0); B.dis(next,()=>page+per>=items().length);
+    B.hide(pager,()=>!items().length); // liste vide : pas de « 0 / 0 » ni de flèches inutiles
     el.append(grid,pager);
   }
 
