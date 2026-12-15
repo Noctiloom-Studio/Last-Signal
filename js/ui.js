@@ -221,6 +221,18 @@
       B.cls(tile, 'low', () => (r === 'oxygen' || r === 'food') && DS.c(s).net[r] < 0 && s.res[r] < DS.c(s).caps[r] * 0.15);
       B.attr(tile, 'title', () => RES[r].name + ' : ' + fmt(s.res[r]) + (RES[r].capped ? ' / ' + fmt(DS.c(s).caps[r]) : '') +
         '\nProduction : +' + fmt(DS.c(s).prod[r]) + '/s\nConsommation : −' + fmt(DS.c(s).cons[r]) + '/s');
+      // Les noms et débits ne sont plus affichés en permanence : un toucher ouvre le détail de la ressource.
+      tile.setAttribute('role', 'button'); tile.tabIndex = 0;
+      const detail = () => {
+        const c = DS.c(s);
+        ui.modal({ title: RES[r].name, icon: RES[r].icon, body: h('div', { class: 'res-detail' },
+          h('p', null, 'Stock : ', h('b', { class: 'num' }, fmt(s.res[r])), RES[r].capped ? ' / ' + fmt(c.caps[r]) : ''),
+          h('p', null, 'Production : ', h('b', { class: 'num pos' }, '+' + fmt(c.prod[r]) + '/s')),
+          h('p', null, 'Consommation : ', h('b', { class: 'num neg' }, '−' + fmt(c.cons[r]) + '/s')),
+          h('p', null, 'Bilan : ', h('b', { class: 'num ' + rateCls(c.net[r]) }, rateTxt(c.net[r])))), actions: [{ label: 'Fermer' }] });
+      };
+      tile.addEventListener('click', detail);
+      tile.addEventListener('keydown', ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); detail(); } });
       bar.append(tile);
     }
     // Équilibre des lignes (5 → 3+2, 6 → 3+3, 7 → 4+3) sur la grille de 12 colonnes de la barre.
@@ -376,6 +388,7 @@
         const p = ui.scene.toLogical(ev);
         const r = cv.getBoundingClientRect();
         ui.pointer = { x: (ev.clientX - r.left) / r.width * 100, y: (ev.clientY - r.top) / r.height * 100, logical: p };
+        ui.tapped = true;
         ui.s && DS.salvage(ui.s);
         ui.render(true);
       });
@@ -391,7 +404,24 @@
     B.hide(anom, () => !s.anomaly.active);
     ui.floats = h('div', { class: 'floats' });
     wrap.append(ui.floats);
+    // Le vaisseau est la cible : un indice discret tant qu'on n'a pas encore touché la scène.
+    const hint = h('div', { class: 'scene-hint', 'aria-hidden': 'true' }, h('i'), 'Touchez le vaisseau pour récupérer');
+    B.hide(hint, () => !!ui.tapped || s.res.metal > 100);
+    wrap.append(hint);
     el.append(wrap);
+    // Prochaine amélioration : un seul module à viser, avec son coût (affichage seulement, aucun achat ici).
+    const goalName = h('b'), goalCost = h('span', { class: 'costs' });
+    const goal = h('button', { class: 'next-goal', type: 'button', onclick: () => ui.go('modules') }, img('wrench'), h('span', { class: 'ng-l' }, 'Prochaine amélioration'), goalName, goalCost);
+    const nextMod = () => {
+      const open = DS.MODULES.filter(m => DS.modUnlocked(s, m) && m.id !== 'cryo');
+      if (!open.length) return null;
+      return open.map(m => ({ m, cost: DS.modCost(s, m, 1) })).sort((a, b) => Object.values(a.cost).reduce((x, y) => x + y, 0) - Object.values(b.cost).reduce((x, y) => x + y, 0))[0];
+    };
+    B.text(goalName, () => (nextMod() || { m: { name: '' } }).m.name);
+    B.html(goalCost, () => { const n = nextMod(); return n ? costHTML(s, n.cost) : ''; });
+    B.hide(goal, () => !nextMod());
+    B.cls(goal, 'ready', () => { const n = nextMod(); return !!n && DS.has(s, n.cost); });
+    el.append(goal);
     // La scène épouse le rapport largeur/hauteur de sa zone : plus de bandes noires autour du dessin.
     if (ui.sceneObserver) ui.sceneObserver.disconnect();
     if (typeof ResizeObserver === 'function') {
@@ -499,7 +529,7 @@
   VIEWS.modules = function (el, B) {
     const s = ui.s;
     const modes = h('div', { class: 'toolbar seg', role: 'group', 'aria-label': 'Quantité à acheter' }, h('span', { class: 'lbl' }, 'Quantité'));
-    for (const m of [1, 10, 'max']) {
+    for (const m of [1, 10, 100, 'max']) {
       const b = h('button', { class: 'btn small dark', type: 'button', onclick: act(() => { ui.buyMode = m; }) }, m === 'max' ? 'MAX' : '×' + m);
       B.cls(b, 'sel', () => ui.buyMode === m);
       modes.append(b);
@@ -511,7 +541,7 @@
     const grid = h('div', { class: 'grid' });
     const list = () => {
       const unl = DS.MODULES.filter(m => DS.modUnlocked(s, m));
-      const locked = DS.MODULES.filter(m => !DS.modUnlocked(s, m)).slice(0, 2);
+      const locked = DS.MODULES.filter(m => !DS.modUnlocked(s, m)).slice(0, 1); // un seul « prochain » verrouillé
       return unl.concat(locked);
     };
     catalogue(el,B,grid,list,() => list().map(m => m.id + (DS.modUnlocked(s, m) ? '+' : '-')).join() + (DS.c(s).E.autoAll ? 'A' : DS.c(s).E.autoTier1 ? 'a' : ''), (g, RB, shown) => {
@@ -1123,7 +1153,7 @@
     if (rep.echoes) lines.push('<span class="pill">+' + fmt(rep.echoes) + ' échos</span>');
     ui.modal({
       tag: 'RAPPORT DE VEILLE', title: 'Bon retour à bord', icon: 'cryo',
-      body: '<p>Pendant votre absence (' + DS.fmtTime(rep.seconds) + '), l’équipage est resté en veille cryogénique et les modules ont continué de tourner.</p><div class="chips">' + (lines.join('') || '<span class="pill">Rien à signaler</span>') + '</div>',
+      body: '<p>Absence : ' + DS.fmtTime(rep.seconds) + '. L’équipage a dormi, les modules ont tourné.</p><div class="chips">' + (lines.join('') || '<span class="pill">Rien à signaler</span>') + '</div>',
       actions: [{ label: 'Reprendre le commandement', cls: 'green' }]
     });
   };
