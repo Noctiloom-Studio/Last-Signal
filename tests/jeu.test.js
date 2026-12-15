@@ -220,3 +220,13 @@ test('mobile : les catalogues affichent autant de cartes que la hauteur le perme
   assert.ok(!/localStorage|dernier-signal-save/.test(ui.slice(ui.indexOf('function catalogue('), ui.indexOf('// ---------- Modules'))), 'la pagination ne doit rien écrire dans la sauvegarde');
   assert.ok(/LS-06/.test(css) && /\[data-view="exps"\]/.test(css), 'règles mobiles LS-06 absentes');
 });
+
+// ---------------------------------------------------------------------------------------------- mobile paysage (LS-07)
+test('mobile paysage : cartes de catalogue sur deux colonnes et titres redondants masqués', () => {
+  const css = lire('css', 'style.css');
+  assert.ok(/LS-07/.test(css), 'bloc LS-07 absent');
+  const bloc = css.slice(css.indexOf('LS-07'));
+  assert.ok(/orientation:landscape\)\s*and\s*\(max-height:520px\)/.test(bloc), 'media query paysage LS-07 absente');
+  assert.ok(/\.catalogue-page \.card:has\(> \.foot\)\s*\{[^}]*grid-template-columns:minmax\(0,1fr\) auto/.test(bloc), 'cartes en deux colonnes absentes');
+  assert.ok(/\.view-head:not\(:has\(\.toolbar\)\)\s*\{\s*display:none/.test(css), 'titre redondant non masqué en paysage');
+});

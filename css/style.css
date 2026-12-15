@@ -947,3 +947,21 @@ body { display: grid; place-items: center; min-height: 0; }
   .game-shell .game-content[data-view="exps"] .banner p { display:none; }
   .game-shell .game-content[data-view="exps"] .banner img.px { width:32px; height:32px; }
 }
+
+/* LS-07 : cartes de catalogue sur deux colonnes en paysage téléphone (contenu à gauche, action à droite) */
+@media (orientation:landscape) and (max-height:520px) {
+  .game-shell .catalogue-page { min-height:96px; }
+  .game-shell .catalogue-page .card:has(> .foot) { display:grid; grid-template-columns:minmax(0,1fr) auto; column-gap:10px; align-items:center; }
+  .game-shell .catalogue-page .card:has(> .foot) > :not(.foot) { grid-column:1; }
+  .game-shell .catalogue-page .card:has(> .foot) > .foot { grid-column:2; grid-row:1 / span 6; flex-direction:column; align-items:stretch; justify-content:center; gap:6px; }
+  .game-shell .catalogue-page .card:has(> .foot) .c-head .desc { display:none; }
+  .game-shell .catalogue-page .card:has(> .foot) .c-head .thumb { width:36px; height:36px; }
+}
+@media (orientation:landscape) and (max-height:520px) {
+  /* Le titre répète l’onglet actif de la barre du bas : on libère la hauteur pour le contenu. */
+  .game-shell .game-content .view-head:not(:has(.toolbar)) { display:none; }
+  .game-shell .game-content[data-view="exps"] .catalogue-page { min-height:96px; }
+}
+@media (orientation:landscape) and (max-height:520px) {
+  .game-shell .game-content[data-view="exps"] .section-title { display:none; }
+}
