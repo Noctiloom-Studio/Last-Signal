@@ -281,3 +281,14 @@ test('modernisation : système de design en verre, sans bordures en image, mouve
   assert.ok(/prefers-reduced-motion:reduce/.test(bloc), 'mouvement réduit non respecté dans le nouveau système');
   assert.ok(/B\.hide\(pager/.test(ui), 'pager vide non masqué');
 });
+
+// ---------------------------------------------------------------------------------------------- cartes d'amélioration repensées (LS-13)
+test('cartes : effet avant → après, achat en un bouton avec le coût dedans, sélecteur de quantité segmenté', () => {
+  const css = lire('css', 'style.css'), ui = lire('js', 'ui.js');
+  const bloc = css.slice(css.indexOf('LS-13'));
+  assert.ok(/function effectRows\(/.test(ui) && /fx-arrow/.test(ui), 'effet avant → après absent');
+  assert.ok(/class: 'btn green buy'[^\n]*label, costs\)/.test(ui), 'le coût doit être dans le bouton d’achat des modules');
+  assert.ok(/class: 'btn orange buy'/.test(ui), 'le coût doit être dans le bouton de recherche');
+  assert.ok(/toolbar seg/.test(ui) && /\.toolbar\.seg/.test(bloc), 'sélecteur de quantité non segmenté');
+  assert.ok(/\.btn\.buy\s*\{[^}]*min-height:52px/.test(bloc), 'bouton d’achat sous 44 px');
+});

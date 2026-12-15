@@ -1089,3 +1089,27 @@ body .mobile-nav .nav-btn, .game-shell .mobile-nav .nav-btn { font-size:11px; }
 .game-shell .catalogue-pager { background:linear-gradient(rgba(10,15,23,0), rgba(10,15,23,.85) 40%); }
 .game-shell .catalogue-pager .btn { border-radius:12px; }
 .game-shell .catalogue-pager[hidden] { display:none; }
+
+/* ===== LS-13 : cartes d'amélioration repensées (demande du propriétaire, 15 déc. 2026) ===== */
+/* Effet lisible : production actuelle → production après l'achat. */
+.game-shell .fx { display:grid; gap:4px; padding:8px 10px; border-radius:12px; background:rgba(8,16,26,.5); border:1px solid var(--g-line); }
+.game-shell .fx-row { display:flex; justify-content:space-between; align-items:baseline; gap:4px 10px; flex-wrap:wrap; }
+.game-shell .fx-k { font-size:11px; font-weight:600; color:#9fb4bf; text-transform:uppercase; letter-spacing:.04em; }
+.game-shell .fx-v { display:inline-flex; align-items:baseline; gap:6px; flex-wrap:wrap; font-size:13px; }
+.game-shell .fx-a { color:#b6c4ce; }
+.game-shell .fx-arrow { font-style:normal; color:var(--g-accent); }
+.game-shell .fx-b { color:#6ee7a8; font-weight:700; }
+/* Achat : un seul bouton large, le coût est à l'intérieur. */
+.game-shell .btn.buy { display:flex; align-items:center; justify-content:space-between; gap:10px; width:100%; min-height:52px; padding:8px 12px; text-align:left; }
+.game-shell .buy-l { display:inline-flex; align-items:center; gap:6px; font-size:15px; font-weight:700; }
+.game-shell .btn.buy .costs { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:6px; margin:0; }
+.game-shell .btn.buy .cost { background:rgba(4,14,10,.55); border-color:rgba(255,255,255,.20); color:#f2fff8; }
+.game-shell .btn.buy.orange .cost { background:rgba(30,16,4,.55); color:#fff4e2; }
+.game-shell .btn.buy:disabled .cost { background:rgba(10,18,28,.6); color:#9fb4bf; border-color:var(--g-line); }
+.game-shell .btn.buy:disabled .cost.miss { color:#ff9aa6; border-color:rgba(255,120,140,.5); background:rgba(70,18,30,.6); }
+.game-shell .foot:has(> .btn.buy) { display:block; }
+.game-shell .qcard > .btn.buy { margin-top:6px; }
+/* Sélecteur de quantité : contrôle segmenté. */
+.game-shell .toolbar.seg { display:inline-flex; gap:2px; padding:3px; border-radius:14px; background:rgba(8,16,26,.6); border:1px solid var(--g-line); }
+.game-shell .toolbar.seg .btn { border-color:transparent; background:transparent; box-shadow:none; border-radius:11px; min-width:44px; }
+.game-shell .toolbar.seg .btn.sel { border-color:rgba(95,214,218,.45); background:linear-gradient(180deg,rgba(95,214,218,.34),rgba(42,143,152,.34)); }
