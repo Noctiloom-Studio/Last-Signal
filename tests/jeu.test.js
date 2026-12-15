@@ -230,3 +230,12 @@ test('mobile paysage : cartes de catalogue sur deux colonnes et titres redondant
   assert.ok(/\.catalogue-page \.card:has\(> \.foot\)\s*\{[^}]*grid-template-columns:minmax\(0,1fr\) auto/.test(bloc), 'cartes en deux colonnes absentes');
   assert.ok(/\.view-head:not\(:has\(\.toolbar\)\)\s*\{\s*display:none/.test(css), 'titre redondant non masqué en paysage');
 });
+
+// ---------------------------------------------------------------------------------------------- portrait obligatoire (LS-08)
+test('portrait obligatoire : un écran de consigne remplace le jeu en paysage sur appareil tactile', () => {
+  const css = lire('css', 'style.css'), ui = lire('js', 'ui.js');
+  assert.ok(/orientation:landscape\)\s*and\s*\(pointer:coarse\)\s*and\s*\(max-height:520px\)\s*\{\s*#rotate-lock\s*\{[^}]*display:flex/.test(css), 'écran « Tournez votre appareil » absent du CSS');
+  assert.ok(/#rotate-lock\s*\{\s*display:none;?\s*\}/.test(css), 'l’écran de consigne doit être masqué par défaut (ordinateur, portrait)');
+  assert.ok(/function guardPortrait\(\)/.test(ui) && /id:\s*'rotate-lock'/.test(ui), 'création de l’écran de consigne absente');
+  assert.ok(/\.inert\s*=\s*mq\.matches/.test(ui), 'le jeu doit être inerte derrière l’écran de consigne');
+});
