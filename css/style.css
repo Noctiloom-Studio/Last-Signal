@@ -989,3 +989,15 @@ html { -webkit-text-size-adjust:100%; text-size-adjust:100%; }
 /* La bande de la carte stellaire défile dans la fenêtre au lieu de la faire déborder ; le secteur actuel est centré par le JS. */
 .game-shell .modal .frame:has(> .map) { max-width:100%; min-width:0; overflow-x:auto; }
 .game-shell .modal .map { position:relative; overscroll-behavior-x:contain; }
+
+/* ===== LS-10 : lisibilité mobile, aucun texte sous 11 px (norme du studio) ===== */
+.game-shell .res-name, .game-shell .res-rate { font-size:11px; }
+body .mobile-nav .nav-btn, .game-shell .mobile-nav .nav-btn { font-size:11px; }
+.game-shell .act small, .game-shell .game-content[data-view="ship"] .act small { font-size:11px; }
+/* Écrans très étroits (320 px) : on resserre au lieu de rapetisser le texte ou de le tronquer. */
+@media (max-width:340px) {
+  .game-shell .res-name, .game-shell .res-rate { letter-spacing:0; }
+  .game-shell .res { padding-inline:1px; }
+  body .mobile-nav, .game-shell .mobile-nav { gap:2px; padding-inline:4px; }
+  body .mobile-nav .nav-btn, .game-shell .mobile-nav .nav-btn { padding-inline:0; letter-spacing:0; min-width:0; }
+}

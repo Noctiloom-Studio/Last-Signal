@@ -250,3 +250,13 @@ test('confort tactile : focus sans défilement, boutons d’action collants, car
   assert.ok(/\.modal h2\s*\{\s*padding-right:48px/.test(bloc), 'le titre peut passer sous la croix');
   assert.ok(/user-select:none/.test(bloc) && /text-size-adjust:100%/.test(bloc), 'protections d’appui répété absentes');
 });
+
+// ---------------------------------------------------------------------------------------------- lisibilité mobile (LS-10)
+test('lisibilité mobile : barre de ressources, barre du bas et actions à 11 px minimum', () => {
+  const css = lire('css', 'style.css');
+  const bloc = css.slice(css.indexOf('LS-10'));
+  assert.ok(/\.res-name,\s*\.game-shell \.res-rate\s*\{\s*font-size:11px/.test(bloc), 'ressources sous 11 px');
+  assert.ok(/\.nav-btn\s*\{\s*font-size:11px/.test(bloc), 'barre du bas sous 11 px');
+  assert.ok(/\.act small[^{]*\{\s*font-size:11px/.test(bloc), 'sous-titres d’actions sous 11 px');
+  assert.ok(/@media \(max-width:340px\)/.test(bloc), 'resserrage des écrans de 320 px absent');
+});
