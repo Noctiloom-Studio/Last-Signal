@@ -1113,3 +1113,16 @@ body .mobile-nav .nav-btn, .game-shell .mobile-nav .nav-btn { font-size:11px; }
 .game-shell .toolbar.seg { display:inline-flex; gap:2px; padding:3px; border-radius:14px; background:rgba(8,16,26,.6); border:1px solid var(--g-line); }
 .game-shell .toolbar.seg .btn { border-color:transparent; background:transparent; box-shadow:none; border-radius:11px; min-width:44px; }
 .game-shell .toolbar.seg .btn.sel { border-color:rgba(95,214,218,.45); background:linear-gradient(180deg,rgba(95,214,218,.34),rgba(42,143,152,.34)); }
+
+/* LS-13 (correctif) : toutes les tuiles de ressources ont exactement la même largeur et la même hauteur ;
+   la dernière ligne, plus courte, est centrée au lieu d'être étirée (avant : 4 tuiles étroites puis 3 larges). */
+@media (min-height:521px), (orientation:portrait) {
+  .game-shell .res-bar { display:flex; flex-wrap:wrap; justify-content:center; gap:6px; grid-template-columns:none; }
+  .game-shell .res-bar .res, .game-shell .res-bar .res.sp4, .game-shell .res-bar .res.sp6, .game-shell .res-bar .res.sp12 {
+    flex:0 0 calc((100% - 18px) / 4); max-width:calc((100% - 18px) / 4); grid-column:auto; min-height:52px; box-sizing:border-box; }
+}
+/* Très petit écran (≤ 340 px) : 3 colonnes de même taille pour que les noms ne soient jamais coupés. */
+@media (max-width:340px) and ((min-height:521px) or (orientation:portrait)) {
+  .game-shell .res-bar .res, .game-shell .res-bar .res.sp4, .game-shell .res-bar .res.sp6, .game-shell .res-bar .res.sp12 {
+    flex-basis:calc((100% - 12px) / 3); max-width:calc((100% - 12px) / 3); }
+}
