@@ -260,3 +260,13 @@ test('lisibilité mobile : barre de ressources, barre du bas et actions à 11 px
   assert.ok(/\.act small[^{]*\{\s*font-size:11px/.test(bloc), 'sous-titres d’actions sous 11 px');
   assert.ok(/@media \(max-width:340px\)/.test(bloc), 'resserrage des écrans de 320 px absent');
 });
+
+// ---------------------------------------------------------------------------------------------- boutons, textures, formulations (LS-11)
+test('interface : « Améliorer » après le niveau 0, carte payable repérée, barres texturées, états inactifs', () => {
+  const ui = lire('js', 'ui.js'), css = lire('css', 'style.css');
+  assert.ok(/\(s\.mods\[m\.id\] \|\| 0\) > 0 \? 'Améliorer' : 'Installer'/.test(ui), 'le bouton de module doit dire « Améliorer » une fois installé');
+  const bloc = css.slice(css.indexOf('LS-11'));
+  assert.ok(/\.card:has\(> \.foot \.btn:not\(:disabled\)\)/.test(bloc), 'carte payable non repérée');
+  assert.ok(/repeating-linear-gradient/.test(bloc), 'texture de barre absente');
+  assert.ok(/\.btn:disabled\s*\{\s*border-style:dashed/.test(bloc), 'état désactivé non distinct');
+});

@@ -436,7 +436,9 @@
 
   function quickCard(s, m, B) {
     const lvl = h('span', { class: 'lvl num' }), prod = h('span'), costs = h('div', { class: 'costs' });
-    const btn = h('button', { class: 'btn green wide', type: 'button', onclick: act(() => DS.buyModule(s, m.id, 1)) }, 'Installer');
+    const qLabel = h('span');
+    const btn = h('button', { class: 'btn green wide', type: 'button', onclick: act(() => DS.buyModule(s, m.id, 1)) }, qLabel);
+    B.text(qLabel, () => (s.mods[m.id] || 0) > 0 ? 'Améliorer' : 'Installer');
     B.text(lvl, () => 'Niveau ' + (s.mods[m.id] || 0));
     B.text(prod, () => perLevel(s, m));
     B.html(costs, () => costHTML(s, DS.modCost(s, m, 1)));
@@ -519,7 +521,8 @@
     B.text(per, () => perLevel(s, m) || '—');
     B.text(tot, () => totalOut(s, m));
     B.html(costs, () => costHTML(s, DS.modCost(s, m, n())));
-    B.text(label, () => 'Installer' + (n() > 1 ? ' ×' + n() : ''));
+    // Premier achat : « Installer » ; ensuite le module existe déjà, donc « Améliorer ».
+    B.text(label, () => ((s.mods[m.id] || 0) > 0 ? 'Améliorer' : 'Installer') + (n() > 1 ? ' ×' + n() : ''));
     B.dis(btn, () => DS.modMax(s, m) < 1);
     const ms = h('span'), msBar = B.bar(() => {
       const L = s.mods[m.id] || 0, next = DS.nextMilestone(L);

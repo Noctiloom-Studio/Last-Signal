@@ -1001,3 +1001,11 @@ body .mobile-nav .nav-btn, .game-shell .mobile-nav .nav-btn { font-size:11px; }
   body .mobile-nav, .game-shell .mobile-nav { gap:2px; padding-inline:4px; }
   body .mobile-nav .nav-btn, .game-shell .mobile-nav .nav-btn { padding-inline:0; letter-spacing:0; min-width:0; }
 }
+
+/* ===== LS-11 : boutons, textures et formulations ===== */
+/* Une carte dont l'achat est possible se repère d'un coup d'œil (liseré vert à gauche) ; aucune règle de jeu n'est touchée. */
+.game-shell .card:has(> .foot .btn:not(:disabled)), .game-shell .qcard:has(> .btn:not(:disabled)) { box-shadow:inset 3px 0 0 #5fbf7a; }
+/* Texture des barres : fines rayures diagonales sur le remplissage, statiques (aucune animation). */
+.game-shell .bar > i { background-image:repeating-linear-gradient(135deg, rgba(255,255,255,.14) 0 2px, transparent 2px 6px), linear-gradient(180deg, color-mix(in srgb, var(--bc, var(--cyan)) 70%, #fff), var(--bc, var(--cyan))); }
+/* Bouton désactivé : lisible, mais clairement inactif (le pourquoi reste donné par le coût en rouge). */
+.game-shell .btn:disabled { border-style:dashed; }
