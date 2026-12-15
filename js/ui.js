@@ -20,7 +20,18 @@
       else el.setAttribute(k, v === true ? '' : v);
     }
     for (const c of kids.flat()) if (c != null && c !== false) el.append(c.nodeType ? c : document.createTextNode(String(c)));
+    if (el.classList.contains('stat')) groupStatText(el);
     return el;
+  }
+  // Une ligne « .stat » est un conteneur flex : sans regroupement, chaque morceau de texte devient une
+  // colonne qui se replie seule (« Par niveau » / « : »). Le texte autour de l'icône forme donc un seul bloc.
+  function groupStatText(el) {
+    const parts = [...el.childNodes].filter(n => !(n.nodeName === 'IMG'));
+    if (parts.length < 2) return;
+    const box = document.createElement('span');
+    box.className = 'stat-text';
+    parts[0].before(box);
+    box.append(...parts);
   }
   function img(name, cls) {
     const e = document.createElement('img');
@@ -199,6 +210,13 @@
         '\nProduction : +' + fmt(DS.c(s).prod[r]) + '/s\nConsommation : −' + fmt(DS.c(s).cons[r]) + '/s');
       bar.append(tile);
     }
+    // Équilibre des lignes (5 → 3+2, 6 → 3+3, 7 → 4+3) sur la grille de 12 colonnes de la barre.
+    const tiles = [...bar.children];
+    B.on(() => {
+      const vis = tiles.filter(t => !t.hidden), n = vis.length;
+      const spans = n <= 4 ? Array(n).fill(12 / n) : n === 5 ? [4, 4, 4, 6, 6] : n === 6 ? Array(6).fill(4) : [3, 3, 3, 3, 4, 4, 4];
+      vis.forEach((t, i) => { const c = 'sp' + spans[i]; if (t._sp !== c) { if (t._sp) t.classList.remove(t._sp); t._sp = c; t.classList.add(c); } });
+    });
     // messagerie
     const mail = $('mail-btn');
     if (!mail.querySelector('img')) mail.prepend(img('mail'));
@@ -361,6 +379,15 @@
     ui.floats = h('div', { class: 'floats' });
     wrap.append(ui.floats);
     el.append(wrap);
+    // La scène épouse le rapport largeur/hauteur de sa zone : plus de bandes noires autour du dessin.
+    if (ui.sceneObserver) ui.sceneObserver.disconnect();
+    if (typeof ResizeObserver === 'function') {
+      ui.sceneObserver = new ResizeObserver(() => {
+        const r = wrap.getBoundingClientRect();
+        if (r.width > 40 && r.height > 40) ui.scene.setAspect(r.width / r.height);
+      });
+      ui.sceneObserver.observe(wrap);
+    }
 
     const acts = h('div', { class: 'actions' });
     for (const a of ACTIONS) {
@@ -369,6 +396,8 @@
         img(a.icon), h('span', { class: 'a-txt' }, h('b', null, ({scan:'Scanner',drill:'Forer',repair:'Réparer',vital:'Synthèse'}[a.id] || a.name)), sub), a.main ? h('span', { class: 'chev', 'aria-hidden': 'true' }, '›') : null,
         h('kbd', null, a.key), a.cd ? cd : null);
       B.text(sub, () => a.sub(s));
+      // Le nom accessible annonce aussi le coût, le gain ou la recharge affichés sous le libellé.
+      B.attr(btn, 'aria-label', () => a.name + ' — ' + a.sub(s));
       B.dis(btn, () => a.dis(s));
       if (a.cd) B.style(cd, 'width', () => (Math.max(0, Math.min(1, a.cd(s))) * 100).toFixed(1) + '%');
       acts.append(btn);
@@ -954,12 +983,20 @@
     }
     box.append(actions);
     ui.modalState = { dismiss: o.dismiss !== false, onClose: o.onClose, prev: document.activeElement };
+    body.id = 'modal-body';
+    box.setAttribute('aria-describedby', 'modal-body');
+    setBackgroundInert(true);
     wrap.hidden = false;
     const first = actions.querySelector('button:not(:disabled)') || box.querySelector('button');
     if (first) first.focus();
   };
+  // Pendant une fenêtre, le reste du jeu est inerte : la touche Tab reste dans la fenêtre et le lecteur d'écran ne lit rien derrière.
+  function setBackgroundInert(on) {
+    for (const id of ['app', 'mobile-nav', 'more-nav']) { const e = $(id); if (e) e.inert = on; }
+  }
   ui.closeModal = function () {
     const st = ui.modalState;
+    setBackgroundInert(false);
     $('modal').hidden = true;
     ui.modalState = null;
     if (st && st.onClose) st.onClose();
@@ -1053,7 +1090,14 @@
   };
   ui.cloudText = () => ({ local: 'Sauvegarde locale dans ce navigateur.', sync: 'Synchronisation avec votre compte…', ok: 'Sauvegarde aussi enregistrée sur votre compte.', off: 'Sauvegarde du compte indisponible : sauvegarde locale uniquement.', readonly: 'Accès en lecture seule : sauvegarde locale uniquement.' }[ui.cloud] || '');
 
+  // Hauteur de la barre du haut, utilisée pour placer les notifications juste en dessous.
+  function watchTopHeight() {
+    const top = document.querySelector('.top'), shell = $('game-shell');
+    if (!top || !shell || typeof ResizeObserver !== 'function') return;
+    new ResizeObserver(() => shell.style.setProperty('--top-h', top.offsetHeight + 'px')).observe(top);
+  }
   ui.init = function (s) {
+    if (!ui.topWatched) { ui.topWatched = true; watchTopHeight(); }
     ui.s = s;
     DS.settings.notation = s.settings.notation;
     if (ui.scene) ui.scene.setState(s);
@@ -1089,10 +1133,13 @@
   DS.on('toast', (msg, type) => {
     const box = $('toasts');
     if (!box) return;
-    const t = h('div', { class: 'toast ' + (type || '') }, msg);
+    // Un message identique déjà affiché n'est pas empilé : son minuteur repart.
+    const same = [...box.children].find(n => n.textContent === msg);
+    if (same) { clearTimeout(same._tm); same._tm = setTimeout(() => same.remove(), 3200); return; }
+    const t = h('div', { class: 'toast ' + (type || ''), role: type === 'error' ? 'alert' : null }, msg);
     box.append(t);
-    while (box.children.length > 4) box.firstChild.remove();
-    setTimeout(() => t.remove(), 3800);
+    while (box.children.length > 3) box.firstChild.remove();
+    t._tm = setTimeout(() => t.remove(), 3200);
   });
   DS.on('float', (text, kind, bonus) => {
     if (ui.tab !== 'ship') return;
@@ -1149,6 +1196,34 @@
       if (document.activeElement && document.activeElement.tagName === 'BUTTON') document.activeElement.blur();
       ui.doAction(map[ev.key]);
     } else if (ev.key === 'm' || ev.key === 'M') ui.openEvent();
+    else if ((ev.key === 'ArrowLeft' || ev.key === 'ArrowRight') && flipPage(ev.key === 'ArrowLeft' ? -1 : 1)) ev.preventDefault();
   });
+  // Menu « Autres systèmes » : un appui à l'extérieur le referme.
+  document.addEventListener('pointerdown', ev => {
+    const more = $('more-nav');
+    if (more.hidden || more.contains(ev.target) || ev.target.closest('.menu-toggle')) return;
+    more.hidden = true;
+    const toggle = $('mobile-nav').querySelector('.menu-toggle');
+    if (toggle) toggle.setAttribute('aria-expanded', 'false');
+  });
+  // Pagination des catalogues : flèches du clavier et balayage horizontal.
+  function flipPage(dir) {
+    const pager = document.querySelector('#main .catalogue-pager');
+    if (!pager) return false;
+    const b = pager.querySelectorAll('button')[dir < 0 ? 0 : 1];
+    if (b && !b.disabled) b.click();
+    return true;
+  }
+  let swipe = null;
+  $('main').addEventListener('touchstart', ev => {
+    const t = ev.touches[0];
+    swipe = ev.touches.length === 1 && !ev.target.closest('input,textarea,.map') ? { x: t.clientX, y: t.clientY } : null;
+  }, { passive: true });
+  $('main').addEventListener('touchend', ev => {
+    if (!swipe) return;
+    const t = ev.changedTouches[0], dx = t.clientX - swipe.x, dy = t.clientY - swipe.y;
+    swipe = null;
+    if (Math.abs(dx) > 70 && Math.abs(dy) < 40) flipPage(dx > 0 ? -1 : 1);
+  }, { passive: true });
   document.getElementById('modal').addEventListener('click', ev => { if (ev.target.id === 'modal' && ui.modalState && ui.modalState.dismiss) ui.closeModal(); });
 })(window.DS);

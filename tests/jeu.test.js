@@ -189,3 +189,25 @@ test('graphismes : les fonctions, icônes et salles attendues par le jeu existen
     'fusion', 'harvester', 'biodome', 'quantum', 'plasma', 'empty'];
   assert.deepEqual(SALLES.filter(n => !new RegExp('\\b' + n + ':\\s*\\{\\s*light').test(sources)), [], 'salles manquantes');
 });
+
+// ---------------------------------------------------------------------------------------------- ergonomie (LS-05)
+// Pas de navigateur de test : ces contrôles vérifient que les protections d'ergonomie restent en place.
+test('ergonomie : les boutons du stepper ne reçoivent plus la largeur minimale des pieds de carte', () => {
+  const css = lire('css', 'style.css');
+  assert.ok(/\.catalogue-page \.card \.foot > \.btn\s*\{\s*min-width:96px/.test(css), 'la règle min-width:96px doit viser .foot > .btn seulement');
+  assert.ok(!/\.catalogue-page \.card \.foot \.btn\s*\{/.test(css), 'règle trop large : elle écrase les boutons − / + de l’équipage');
+});
+
+test('ergonomie : les écrans à zones réservées ont un défilement de secours et un mode paysage', () => {
+  const css = lire('css', 'style.css');
+  assert.ok(/minmax\(min-content,1fr\)/.test(css), 'défilement de secours des écrans réservés absent');
+  assert.ok(/orientation:landscape\)\s*and\s*\(max-height:520px\)/.test(css), 'mode paysage compact absent');
+  assert.ok(/\.toasts\s*\{[^}]*top:calc\(var\(--top-h/.test(css), 'les notifications doivent rester sous la barre du haut');
+});
+
+test('ergonomie : fenêtres inertes en arrière-plan, texte des statistiques regroupé, scène adaptée à sa zone', () => {
+  const ui = lire('js', 'ui.js'), scene = lire('js', 'scene.js');
+  assert.ok(/\.inert\s*=\s*on/.test(ui) && /setBackgroundInert\(true\)/.test(ui), 'la fenêtre modale doit rendre le jeu inerte');
+  assert.ok(/groupStatText/.test(ui), 'regroupement du texte des lignes .stat absent');
+  assert.ok(/setAspect\(a\)/.test(scene) && /ui\.scene\.setAspect/.test(ui), 'adaptation de la scène à sa zone absente');
+});
