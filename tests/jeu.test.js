@@ -239,3 +239,14 @@ test('portrait obligatoire : un écran de consigne remplace le jeu en paysage su
   assert.ok(/function guardPortrait\(\)/.test(ui) && /id:\s*'rotate-lock'/.test(ui), 'création de l’écran de consigne absente');
   assert.ok(/\.inert\s*=\s*mq\.matches/.test(ui), 'le jeu doit être inerte derrière l’écran de consigne');
 });
+
+// ---------------------------------------------------------------------------------------------- confort tactile (LS-09)
+test('confort tactile : focus sans défilement, boutons d’action collants, carte centrée, appui répété sans sélection', () => {
+  const ui = lire('js', 'ui.js'), css = lire('css', 'style.css');
+  assert.ok(/first\.focus\(\{\s*preventScroll:\s*true\s*\}\)/.test(ui) && /box\.scrollTop\s*=\s*0/.test(ui), 'le focus d’ouverture ne doit pas faire défiler la fenêtre');
+  assert.ok(/\.node\.cur/.test(ui) && /strip\.scrollLeft\s*=/.test(ui), 'la carte stellaire doit centrer le secteur actuel');
+  const bloc = css.slice(css.indexOf('LS-09'));
+  assert.ok(/\.modal \.m-actions\s*\{[^}]*position:sticky/.test(bloc), 'boutons d’action de fenêtre non collants');
+  assert.ok(/\.modal h2\s*\{\s*padding-right:48px/.test(bloc), 'le titre peut passer sous la croix');
+  assert.ok(/user-select:none/.test(bloc) && /text-size-adjust:100%/.test(bloc), 'protections d’appui répété absentes');
+});
