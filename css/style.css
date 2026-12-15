@@ -965,3 +965,15 @@ body { display: grid; place-items: center; min-height: 0; }
 @media (orientation:landscape) and (max-height:520px) {
   .game-shell .game-content[data-view="exps"] .section-title { display:none; }
 }
+
+/* ===== LS-08 : portrait obligatoire sur appareil tactile (décision du propriétaire, 15 déc. 2026) ===== */
+#rotate-lock { display:none; }
+@media (orientation:landscape) and (pointer:coarse) and (max-height:520px) {
+  #rotate-lock { position:fixed; inset:0; z-index:10000; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:10px; padding:16px; text-align:center; background:var(--void,#080b11); color:#e1e9ed; font-family:var(--font-ui,sans-serif); }
+  #rotate-lock h2 { font:600 20px/1.2 var(--font-px,var(--font-ui,sans-serif)); letter-spacing:.02em; }
+  #rotate-lock p { font-size:14px; color:var(--ink-2,#a8b6bf); }
+  #rotate-lock .rotate-phone { width:34px; height:56px; border:3px solid #a0e2df; border-radius:6px; position:relative; animation:rotateHint 2.4s ease-in-out infinite; }
+  #rotate-lock .rotate-phone::after { content:""; position:absolute; left:50%; bottom:4px; width:10px; height:3px; margin-left:-5px; background:#a0e2df; border-radius:2px; }
+}
+@keyframes rotateHint { 0%,35% { transform:rotate(-90deg); } 65%,100% { transform:rotate(0deg); } }
+@media (prefers-reduced-motion:reduce) { #rotate-lock .rotate-phone { animation:none; } }

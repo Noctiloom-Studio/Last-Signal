@@ -1112,6 +1112,27 @@
     if (!top || !shell || typeof ResizeObserver !== 'function') return;
     new ResizeObserver(() => shell.style.setProperty('--top-h', top.offsetHeight + 'px')).observe(top);
   }
+  // Le jeu se joue toujours en portrait sur téléphone et tablette tactile (décision du propriétaire, 15 déc. 2026).
+  // En paysage, un écran de consigne remplace le jeu (le CSS l’affiche) ; le jeu est rendu inerte pour le clavier
+  // et les lecteurs d’écran. Sur ordinateur (souris), le jeu garde sa colonne mobile.
+  function guardPortrait() {
+    if (document.getElementById('rotate-lock')) return;
+    const box = h('div', { id: 'rotate-lock', role: 'alert', 'aria-live': 'assertive' },
+      h('div', { class: 'rotate-phone', 'aria-hidden': 'true' }),
+      h('h2', null, 'Tournez votre appareil'),
+      h('p', null, 'Last Signal se joue en mode portrait.'));
+    document.body.append(box);
+    if (typeof matchMedia !== 'function') return;
+    const mq = matchMedia('(orientation:landscape) and (pointer:coarse) and (max-height:520px)');
+    const apply = () => ['app', 'mobile-nav', 'more-nav', 'ls-titre'].forEach(id => { const e = document.getElementById(id); if (e) e.inert = mq.matches; });
+    (mq.addEventListener ? mq.addEventListener('change', apply) : mq.addListener(apply));
+    apply(); addEventListener('load', apply); // l’écran titre est créé après ce script
+    // Verrouillage natif quand le navigateur l’autorise (application installée, plein écran) : sans effet ailleurs.
+    const lock = () => { try { screen.orientation.lock('portrait').catch(() => {}); } catch (e) { /* non pris en charge */ } };
+    addEventListener('pointerdown', lock, { once: true });
+  }
+  guardPortrait();
+
   ui.init = function (s) {
     if (!ui.topWatched) { ui.topWatched = true; watchTopHeight(); }
     ui.s = s;
