@@ -450,16 +450,32 @@
 
   // ---------- Pagination des catalogues (état d’interface uniquement)
   function catalogue(el, B, grid, items, signature, render) {
-    let page = 0;
+    // `page` = index du premier élément affiché ; `per` = nombre d’éléments qui tiennent à l’écran.
+    // Sur un téléphone haut, plusieurs cartes sont visibles à la fois au lieu d’une seule page vide.
+    let page = 0, per = 1, tooMany = Infinity, lastH = 0;
     const count = h('span', {class:'num', 'aria-live':'polite'});
-    const prev = h('button', {class:'btn dark',type:'button','aria-label':'Page précédente',onclick:()=>{page=Math.max(0,page-1);B.b.run();}}, '‹');
-    const next = h('button', {class:'btn dark',type:'button','aria-label':'Page suivante',onclick:()=>{page=Math.min(Math.max(0,items().length-1),page+1);B.b.run();}}, '›');
+    const prev = h('button', {class:'btn dark',type:'button','aria-label':'Page précédente',onclick:()=>{page=Math.max(0,page-per);B.b.run();}}, '‹');
+    const next = h('button', {class:'btn dark',type:'button','aria-label':'Page suivante',onclick:()=>{page=Math.min(Math.max(0,items().length-1),page+per);B.b.run();}}, '›');
     const pager = h('div',{class:'catalogue-pager'},prev,count,next);
     grid.classList.add('catalogue-page');
     B.on(()=>{page=Math.max(0,Math.min(page,items().length-1));});
-    B.region(grid,()=>signature()+'|'+page,(g,RB)=>render(g,RB,items().slice(page,page+1)));
-    B.text(count,()=>items().length ? (page+1)+' / '+items().length : '0 / 0');
-    B.dis(prev,()=>page===0); B.dis(next,()=>page>=items().length-1);
+    B.region(grid,()=>signature()+'|'+page+'|'+per,(g,RB)=>{render(g,RB,items().slice(page,page+per)); requestAnimationFrame(()=>fit());});
+    // Après le rendu : réduire si ça déborde, agrandir s’il reste de la place pour une carte de plus.
+    const fit = () => {
+      const kids = grid.children, n = kids.length, avail = grid.clientHeight;
+      if (!n || !avail) return;
+      if (avail !== lastH) { lastH = avail; tooMany = Infinity; }
+      const used = kids[n-1].offsetTop + kids[n-1].offsetHeight - kids[0].offsetTop;
+      const gap = parseFloat(getComputedStyle(grid).rowGap) || 0;
+      if (used > avail + 1 && per > 1) { tooMany = per; per--; B.b.run(); return; }
+      if (per + 1 < tooMany && page + per < items().length && avail - used >= used / n + gap) { per++; B.b.run(); }
+    };
+    B.text(count,()=>{
+      const t=items().length; if(!t) return '0 / 0';
+      const a=page+1, b=Math.min(t,page+per);
+      return (a===b ? a : a+'–'+b)+' / '+t;
+    });
+    B.dis(prev,()=>page===0); B.dis(next,()=>page+per>=items().length);
     el.append(grid,pager);
   }
 

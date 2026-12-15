@@ -822,7 +822,7 @@ body { display: grid; place-items: center; min-height: 0; }
 .game-shell .game-content[data-view="specimen"] .feed-row .stat { font-size:11px; }
 
 /* LS-04D.3 — anomalies, signal, journal et options. */
-.game-shell .game-content:is([data-view="anomalies"],[data-view="signal"],[data-view="journal"],[data-view="options"]) { display:grid;grid-template-rows:minmax(0,1fr);overflow:hidden; }
+.game-shell .game-content:is([data-view="anomalies"],[data-view="exps"],[data-view="signal"],[data-view="journal"],[data-view="options"]) { display:grid;grid-template-rows:minmax(0,1fr);overflow:hidden; }
 .game-shell .game-content:is([data-view="anomalies"],[data-view="signal"],[data-view="journal"],[data-view="options"]) > .main { display:flex;flex-direction:column;min-height:0;gap:5px; }
 .game-shell .game-content[data-view="anomalies"] .catalogue-page { flex:1 1 0;min-height:0;overflow-y:auto;align-content:start; }
 .game-shell .game-content[data-view="anomalies"] .main > div:empty,.game-shell .game-content[data-view="signal"] .main > div:empty { display:none; }
@@ -929,4 +929,21 @@ body { display: grid; place-items: center; min-height: 0; }
   .game-shell .game-content[data-view="ship"] .cockpit-vitals { grid-column:2; grid-row:2; }
   .game-shell .game-content[data-view="ship"] .cockpit-context { grid-column:2; grid-row:3; align-self:start; }
   .game-shell .game-content[data-view="ship"] .cockpit-context .btn { min-height:44px; }
+}
+
+/* ===== LS-06 : catalogues compacts en format mobile ===== */
+/* Le sous-titre répète le nom de l’onglet : on le retire pour faire tenir plusieurs cartes par page. */
+.game-shell .game-content:is([data-view="modules"],[data-view="research"],[data-view="exps"],[data-view="anomalies"]) .view-head p { display:none; }
+.game-shell .game-content[data-view="modules"] .view-head { flex-wrap:nowrap; align-items:center; }
+.game-shell .game-content[data-view="modules"] .toolbar { flex-wrap:nowrap; }
+.game-shell .game-content[data-view="modules"] .toolbar .lbl { display:none; }
+.game-shell .game-content[data-view="exps"] .catalogue-page,
+.game-shell .game-content[data-view="crew"] .catalogue-roles { flex:1 1 0; overflow-y:auto; overscroll-behavior:contain; align-content:start; }
+.game-shell .game-content[data-view="exps"] { display:grid; grid-template-rows:minmax(0,1fr); overflow:hidden; }
+.game-shell .game-content[data-view="exps"] > .main { display:flex; flex-direction:column; min-height:0; gap:5px; }
+.game-shell .game-content[data-view="exps"] .catalogue-page { min-height:176px; }
+@media (max-height:760px) {
+  .game-shell .game-content[data-view="exps"] .banner { padding:6px 8px; gap:6px; }
+  .game-shell .game-content[data-view="exps"] .banner p { display:none; }
+  .game-shell .game-content[data-view="exps"] .banner img.px { width:32px; height:32px; }
 }
