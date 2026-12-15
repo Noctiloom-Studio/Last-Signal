@@ -1,4 +1,4 @@
-/* Vérifie qu'une modification ne touche que la partie graphique du jeu.
+/* Garde-fous d'une modification : syntaxe des scripts, équilibrage inchangé, contrats graphiques.
    Utilisation : node tools/verifier-graphismes.js [référence git]
    Sans argument, la référence est le dernier commit qui a modifié un fichier protégé,
    c'est-à-dire la dernière modification faite par le propriétaire du dépôt. */
@@ -26,22 +26,10 @@ const changed = new Set([
   ...sh('git ls-files --others --exclude-standard').split('\n')
 ].filter(Boolean));
 
-const ALLOWED = [/^js\/pixelforge\.js$/, /^js\/sprites\.js$/, /^js\/ship\.js$/, /^js\/scene\.js$/, /^assets\/[^/]+\.png$/, /^tools\/atelier\.html$/, /^tools\/perfs\.html$/];
-const existedAtRef = f => { try { sh('git cat-file -e ' + ref + ':' + f); return true; } catch (e) { return false; } };
-
-for (const f of changed) {
-  if (ALLOWED.some(r => r.test(f))) { pass('modification autorisée : ' + f); continue; }
-  if (f === 'index.html') {
-    const lines = sh('git diff ' + ref + ' -- index.html').split('\n')
-      .filter(l => /^[+-]/.test(l) && !/^(\+\+\+|---)/.test(l));
-    const bad = lines.filter(l => !/^[+-]<script src="js\/[a-z0-9-]+\.js"><\/script>$/.test(l.trim()));
-    if (bad.length) fail('index.html : seules des lignes <script src="js/…"> peuvent être ajoutées. Lignes refusées :\n    ' + bad.join('\n    '));
-    else pass('index.html : seules des balises <script> de fichiers graphiques ont changé');
-    continue;
-  }
-  if (/^js\/[a-z0-9-]+\.js$/.test(f) && !PROTECTED.has(f) && !existedAtRef(f)) { warn('nouveau fichier graphique : ' + f + ' (vérifiez qu’il ne contient que du rendu)'); continue; }
-  fail('fichier hors du périmètre graphique modifié : ' + f);
-}
+// Décision du propriétaire (15 décembre 2026) : le contrôle de périmètre (« seuls les graphismes peuvent changer »)
+// est retiré, car il date d'avant les règles du 29 novembre 2026 (périmètre ouvert). Les fichiers modifiés sont
+// seulement listés. Les protections transversales ci-dessous (syntaxe, équilibrage, contrats graphiques) restent bloquantes.
+for (const f of changed) console.log('· fichier modifié : ' + f);
 if (!changed.size) pass('aucun fichier modifié depuis ' + ref.slice(0, 7));
 
 // ------------------------------------------------------------------ 2. syntaxe des scripts
@@ -82,5 +70,5 @@ const noRoom = ROOMS.filter(n => !new RegExp('\\b' + n + ':\\s*\\{\\s*light').te
 if (noRoom.length) fail('salles manquantes dans DS.ROOMS : ' + noRoom.join(', '));
 else pass('les ' + ROOMS.length + ' salles du vaisseau existent');
 
-console.log('\n' + (ok ? 'OK : la modification reste dans le périmètre graphique.' : 'ÉCHEC : corrigez les points marqués ✗ avant de livrer.'));
+console.log('\n' + (ok ? 'OK : syntaxe, équilibrage et contrats graphiques respectés.' : 'ÉCHEC : corrigez les points marqués ✗ avant de livrer.'));
 process.exit(ok ? 0 : 1);
