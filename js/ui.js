@@ -596,7 +596,16 @@
 
   // Panneaux de détail : mêmes nœuds et liaisons, sans recopier les données du jeu.
   function detailButton(label, title, icon, body) {
-    return h('button',{class:'btn dark',type:'button',onclick:()=>ui.modal({title,icon,body,actions:[{label:'Fermer'}]})},label);
+    return h('button',{class:'btn dark',type:'button',onclick:()=>{
+      ui.modal({title,icon,body,actions:[{label:'Fermer'}]});
+      // Carte stellaire : le secteur actuel est ramené au centre au lieu de laisser les premiers secteurs à l'écran.
+      const cur = body.querySelector && body.querySelector('.node.cur');
+      const strip = cur && cur.parentElement; // la bande .map défile elle-même
+      if (strip) {
+        // offsetLeft ne dépend pas de l'animation d'ouverture de la fenêtre (contrairement à getBoundingClientRect).
+        strip.scrollLeft = cur.offsetLeft - (strip.clientWidth - cur.offsetWidth) / 2;
+      }
+    }},label);
   }
   // ---------- Équipage
   VIEWS.crew = function (el, B) {
@@ -1004,7 +1013,9 @@
     setBackgroundInert(true);
     wrap.hidden = false;
     const first = actions.querySelector('button:not(:disabled)') || box.querySelector('button');
-    if (first) first.focus();
+    // Le focus ne doit pas faire défiler la fenêtre jusqu'à son bouton du bas : le titre et la croix restent visibles.
+    if (first) first.focus({ preventScroll: true });
+    box.scrollTop = 0;
   };
   // Pendant une fenêtre, le reste du jeu est inerte : la touche Tab reste dans la fenêtre et le lecteur d'écran ne lit rien derrière.
   function setBackgroundInert(on) {
@@ -1016,7 +1027,7 @@
     $('modal').hidden = true;
     ui.modalState = null;
     if (st && st.onClose) st.onClose();
-    if (st && st.prev && st.prev.focus && document.contains(st.prev)) st.prev.focus();
+    if (st && st.prev && st.prev.focus && document.contains(st.prev)) st.prev.focus({ preventScroll: true });
   };
   ui.confirm = function (o) {
     ui.modal({ tag: o.tag || 'CONFIRMATION', title: o.title, icon: o.icon, body: o.body, actions: [{ label: o.ok, cls: o.okCls || 'orange', fn: o.fn }, { label: 'Annuler', cls: 'dark' }] });

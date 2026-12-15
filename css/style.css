@@ -977,3 +977,15 @@ body { display: grid; place-items: center; min-height: 0; }
 }
 @keyframes rotateHint { 0%,35% { transform:rotate(-90deg); } 65%,100% { transform:rotate(0deg); } }
 @media (prefers-reduced-motion:reduce) { #rotate-lock .rotate-phone { animation:none; } }
+
+/* ===== LS-09 : fenêtres et confort tactile en portrait ===== */
+/* Le titre ne passe plus sous la croix de fermeture (44 px). */
+.game-shell .modal h2 { padding-right:48px; }
+/* Les boutons d'action restent atteignables au pouce dans les longues fenêtres (Modules rapides, Archives…). */
+.game-shell .modal .m-actions { position:sticky; bottom:-12px; z-index:2; margin-inline:-12px; padding:10px 12px 12px; background:linear-gradient(rgba(16,23,30,0), #10171e 28%); }
+/* Appui répété sur les commandes : pas de sélection de texte ni de menu contextuel du système ; le texte lisible reste sélectionnable. */
+.game-shell :is(.btn,.act,.nav-btn,.choice,.m-close,.tool-btn,.sector-card,.scene-wrap canvas) { -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; }
+html { -webkit-text-size-adjust:100%; text-size-adjust:100%; }
+/* La bande de la carte stellaire défile dans la fenêtre au lieu de la faire déborder ; le secteur actuel est centré par le JS. */
+.game-shell .modal .frame:has(> .map) { max-width:100%; min-width:0; overflow-x:auto; }
+.game-shell .modal .map { position:relative; overscroll-behavior-x:contain; }
