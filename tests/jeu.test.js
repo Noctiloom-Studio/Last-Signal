@@ -211,3 +211,12 @@ test('ergonomie : fenêtres inertes en arrière-plan, texte des statistiques reg
   assert.ok(/groupStatText/.test(ui), 'regroupement du texte des lignes .stat absent');
   assert.ok(/setAspect\(a\)/.test(scene) && /ui\.scene\.setAspect/.test(ui), 'adaptation de la scène à sa zone absente');
 });
+
+// ---------------------------------------------------------------------------------------------- mobile (LS-06)
+test('mobile : les catalogues affichent autant de cartes que la hauteur le permet (état d’interface seulement)', () => {
+  const ui = lire('js', 'ui.js'), css = lire('css', 'style.css');
+  assert.ok(/slice\(page,\s*page\+per\)/.test(ui) && /const fit = \(\) =>/.test(ui), 'pagination adaptative absente');
+  assert.ok(/page\+per>=items\(\)\.length/.test(ui), 'le bouton suivant doit tenir compte du nombre de cartes affichées');
+  assert.ok(!/localStorage|dernier-signal-save/.test(ui.slice(ui.indexOf('function catalogue('), ui.indexOf('// ---------- Modules'))), 'la pagination ne doit rien écrire dans la sauvegarde');
+  assert.ok(/LS-06/.test(css) && /\[data-view="exps"\]/.test(css), 'règles mobiles LS-06 absentes');
+});
