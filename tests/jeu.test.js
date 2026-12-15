@@ -292,3 +292,16 @@ test('cartes : effet avant → après, achat en un bouton avec le coût dedans, 
   assert.ok(/toolbar seg/.test(ui) && /\.toolbar\.seg/.test(bloc), 'sélecteur de quantité non segmenté');
   assert.ok(/\.btn\.buy\s*\{[^}]*min-height:52px/.test(bloc), 'bouton d’achat sous 44 px');
 });
+
+// ---------------------------------------------------------------------------------------------- console de vaisseau (LS-14)
+test('console : cadres à coins coupés, ressources en jauges tactiles, vaisseau cible, un seul module verrouillé', () => {
+  const css = lire('css', 'style.css'), ui = lire('js', 'ui.js');
+  const bloc = css.slice(css.indexOf('LS-14'));
+  assert.ok(/--g-chamfer:\s*polygon\(/.test(bloc) && /clip-path:var\(--g-chamfer\)/.test(bloc), 'cadres à coins coupés absents');
+  assert.ok(/\.res \.res-name, \.game-shell \.res \.res-rate\s*\{[^}]*clip:rect\(0 0 0 0\)/.test(bloc), 'nom et débit doivent rester accessibles mais masqués');
+  assert.ok(/tile\.setAttribute\('role', 'button'\)/.test(ui) && /ui\.modal\(\{ title: RES\[r\]\.name/.test(ui), 'le détail d’une ressource doit s’ouvrir au toucher');
+  assert.ok(/class: 'scene-hint'/.test(ui) && /class: 'next-goal'/.test(ui), 'indice du vaisseau ou prochaine amélioration absents');
+  assert.ok(/\.slice\(0, 1\)/.test(ui), 'un seul module verrouillé doit être visible');
+  assert.ok(/\[1, 10, 100, 'max'\]/.test(ui), 'sélecteur ×100 absent');
+  assert.ok(/prefers-reduced-motion:reduce\) \{ \.game-shell \.scene-hint \{ animation:none/.test(bloc), 'mouvement réduit non respecté pour l’indice');
+});
