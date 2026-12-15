@@ -471,6 +471,7 @@
       this.cv = cv;
       this.ctx = cv.getContext('2d');
       this.W = 440; this.H = 200;
+      this.aspect = 0;
       // Une unité logique conserve les coordonnées du jeu ; deux pixels
       // physiques donnent plus de finesse aux fonds sans modifier le gameplay.
       this.resolution = 2;
@@ -492,6 +493,28 @@
       this.lastExps = 0;
       const r = rng(5);
       this.dust = Array.from({ length: 26 }, () => ({ x: r() * 760, y: r() * 320, v: 70 + r() * 90, l: 2 + (r() * 6 | 0) }));
+    }
+    // Dimensions logiques : la largeur et la hauteur minimale suivent le vaisseau ; la hauteur peut grandir
+    // pour épouser le rapport largeur / hauteur de la zone d'affichage (setAspect). Aucun effet sur le jeu.
+    fit() {
+      if (!this.ship) return;
+      const W = Math.max(440, Math.min(840, this.ship.W + 150));
+      let H = Math.max(Math.round(W * 0.44), this.ship.H + 44);
+      if (this.aspect) H = Math.max(H, Math.round(W / this.aspect));
+      if (W !== this.W || H !== this.H) {
+        this.W = W; this.H = H;
+        this.cv.width = W * this.resolution;
+        this.cv.height = H * this.resolution;
+        this.resetObjects();
+      }
+    }
+    // Rapport largeur / hauteur de la zone d'affichage, borné et quantifié (pas de réallocation à chaque pixel).
+    setAspect(a) {
+      if (!(a > 0)) return;
+      const q = Math.round(Math.max(1.2, Math.min(2.3, a)) * 20) / 20;
+      if (q === this.aspect) return;
+      this.aspect = q;
+      this.fit();
     }
     sprites() {
       if (this.rockSprites.mid.length) return;
@@ -534,14 +557,7 @@
         this.shipKey = key;
         this.builtAt = now;
         this.ship = DS.buildShip(spec);
-        const W = Math.max(440, Math.min(840, this.ship.W + 150));
-        const H = Math.max(Math.round(W * 0.44), this.ship.H + 44);
-        if (W !== this.W || H !== this.H) {
-          this.W = W; this.H = H;
-          this.cv.width = W * this.resolution;
-          this.cv.height = H * this.resolution;
-          this.resetObjects();
-        }
+        this.fit();
         this.walkers = [];
       }
       Object.assign(this.ship.fx, fx);
@@ -591,7 +607,12 @@
     }
     toLogical(ev) {
       const rect = this.cv.getBoundingClientRect();
-      return { x: (ev.clientX - rect.left) / rect.width * this.W, y: (ev.clientY - rect.top) / rect.height * this.H };
+      // Avec object-fit (cover / contain), le dessin peut être rogné ou centré dans la zone : on corrige la position.
+      const fit = typeof getComputedStyle === 'function' ? getComputedStyle(this.cv).objectFit : '';
+      const sx = rect.width / this.W, sy = rect.height / this.H;
+      const k = fit === 'cover' ? Math.max(sx, sy) : fit === 'contain' ? Math.min(sx, sy) : 0;
+      if (!k) return { x: (ev.clientX - rect.left) / sx, y: (ev.clientY - rect.top) / sy };
+      return { x: (ev.clientX - rect.left - (rect.width - this.W * k) / 2) / k, y: (ev.clientY - rect.top - (rect.height - this.H * k) / 2) / k };
     }
     tile(img, speed, yOff) {
       const bg = this.bg, ctx = this.ctx;

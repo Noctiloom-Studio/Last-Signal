@@ -30,6 +30,8 @@ Ce qui est commencé, imparfait ou à améliorer, par ordre d'importance.
 | 3 | Succès | T-028 ; accord du propriétaire requis si la sauvegarde est touchée | Claude / ChatGPT |
 | 4 | ~~Tests automatiques du jeu~~ | **Fait sur `ci-tests`, à fusionner sur `main` sur ordre du propriétaire.** À améliorer plus tard : tests de l'interface (`js/ui.js`) et du rendu, impossibles sans navigateur de test | Claude |
 | 5 | `graphismes.yml` | Son contrôle de périmètre (« une demande de fusion ne doit toucher que les graphismes ») est **périmé** depuis les règles du 29 nov. 2026 : à adapter ou à retirer (garder le contrôle de l'équilibrage, qui est maintenant dans `tests/jeu.test.js`) | Propriétaire valide |
+| 6 | Cadrage des fonds (LS-05) | La scène est désormais plus haute sur téléphone portrait (rapport 1,2 à 2,3 selon l’écran) : le panorama, mis à la hauteur du canvas, apparaît un peu plus agrandi. À valider visuellement sur les six secteurs, Hélios compris, avant publication | Propriétaire |
+| 7 | Disposition sur ordinateur (décision LS-01) | Sur grand écran le jeu reste une colonne portrait de 540 px. Une disposition large (scène + colonne d’état) est possible mais remet en cause LS-01 : décision du propriétaire attendue | Propriétaire |
 
 ## Tests
 
@@ -37,6 +39,7 @@ Ce qui est commencé, imparfait ou à améliorer, par ordre d'importance.
 
 | Date | Commande ou contrôle | Résultat | Remarque |
 | --- | --- | --- | --- |
+| 15 déc. 2026 | `npm test` en local (branche `dev`) | 16 tests au vert | 13 existants + 3 d’ergonomie LS-05 ; `tools/verifier-graphismes.js` échoue toujours sur son contrôle de périmètre périmé (voir « À terminer » nº 5), sans lien avec ce lot |
 | 29 nov. 2026 | `npm test` (`tests.yml`, branche `ci-tests`) | 12 tests au vert | Syntaxe, installation, moteur, sauvegarde (lecture seule), équilibrage, graphismes ; `graphismes.yml` reste sur les demandes de fusion |
 
 ## Journal
@@ -45,6 +48,7 @@ Une ligne par travail terminé, la plus récente en haut.
 
 | Date | Qui | Travail | Vérifié | Non vérifié |
 | --- | --- | --- | --- | --- |
+| 15 déc. 2026 | Claude | LS-05 : ergonomie complète de l’interface. Bouton « + » de l’équipage rétabli (règle `min-width` trop large) ; défilement de secours des écrans à zones réservées (l’écran Équipage n’était plus utilisable à 360×640) ; mode paysage compact en deux colonnes (la scène du vaisseau disparaissait) ; scène qui épouse sa zone (`DS.Scene.setAspect`, plus de bandes noires, clics corrigés pour `object-fit`) ; barre de ressources équilibrée (5 → 3+2, 7 → 4+3) ; notifications sous la barre du haut, dédoublonnées, sans capter les touches ; fenêtres avec arrière-plan inerte et `aria-describedby` ; noms accessibles des actions avec leur état ; menu « Autres systèmes » fermé par un appui extérieur ; flèches du clavier et balayage pour les pages ; raccourcis visibles au clavier ; textes ≥ 10,5 px et cibles de 44 px ; libellés « Par niveau : » et icônes de coûts des bannières corrigés. **Aucun changement de moteur, de règles, de chiffres ni de sauvegarde** ; 3 tests d’ergonomie ajoutés, aucun affaibli. | 16 tests sur 16 au vert (`npm test`) ; recette Chromium (volet du navigateur) sur sauvegarde de test isolée : 360×640, 390×780, 667×375, 1366×768 ; cockpit, équipage, modules, fenêtre modale, notifications | CI GitHub ; Safari/iOS et Firefox ; écrans Recherche, Spécimen, Signal, Journal, Options en paysage ; lecteur d’écran réel ; balayage tactile sur un vrai appareil ; cadrage des six panoramas avec la scène plus haute (voir ci-dessous). Retour arrière : revert du commit LS-05. |
 | 14 déc. 2026 | ChatGPT | LS-04E : illustration approuvée sans slogan transférée via Drive, titre statique, menu natif à quatre commandes et fenêtres de code. Contrat de démarrage conservé ; aucune modification du moteur ou de la logique de sauvegarde. | Relecture statique | CI et recette visuelle à réaliser ; menu recréé en CSS, illustration cadrée au-dessus de ses boutons dessinés. |
 | 14 déc. 2026 | ChatGPT | LS-04D.3 : anomalies paginées, signal centré sur l’antenne et l’émission, améliorations et règles en fenêtres, journal à défilement local, options en quatre accès. Retrait de l’affichage du numéro de version conformément aux règles. Aucun changement de logique de sauvegarde ou moteur. | Relecture statique ; CI LS-04D.2 réussie | CI, recette navigateur, confirmations et accès aux options à vérifier ; défilement local conservé pour contenus longs. |
 | 14 déc. 2026 | ChatGPT | LS-04D.2 : postes paginés, détails équipage, carte et archives en fenêtres, navigation et cuve compactes, mues séparées. Aucun changement de moteur, sauvegarde ou conditions. | Relecture statique ; CI LS-04D.1 réussie | CI et recette navigateur à effectuer, défilement local conservé pour panneaux longs. |
