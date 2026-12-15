@@ -121,6 +121,19 @@
     if (!o || !Object.keys(o).length) return '—';
     return Object.keys(o).map(r => '+' + fmt(o[r]) + ' ' + RES[r].unit + '/s').join(' • ');
   }
+  // Effet d'un achat de n niveaux : production actuelle -> production après l'achat. Lecture seule : l'état n'est jamais modifié.
+  // Même formule que le moteur (prod × niveau × palier × bonus) ; l'écart d'entretien éventuel reste porté par le facteur déjà appliqué.
+  function effectRows(s, m, n) {
+    const c = DS.c(s), E = c.E, L = s.mods[m.id] || 0, o = c.out[m.id] || {};
+    const pm = l => l * DS.milestoneMul(l) * (E.mod[m.id] || 1);
+    const rows = [];
+    for (const r in m.prod) {
+      const before = o[r] || 0;
+      const after = L > 0 && before > 0 ? before * pm(L + n) / pm(L) : m.prod[r] * pm(L + n) * c.rm[r];
+      rows.push({ name: RES[r].name, unit: RES[r].unit, before, after });
+    }
+    return rows;
+  }
   function upkeep(m) {
     return m.use ? Object.keys(m.use).map(r => '−' + fmt(m.use[r]) + ' ' + RES[r].unit + '/s').join(' • ') : '';
   }
@@ -437,7 +450,7 @@
   function quickCard(s, m, B) {
     const lvl = h('span', { class: 'lvl num' }), prod = h('span'), costs = h('div', { class: 'costs' });
     const qLabel = h('span');
-    const btn = h('button', { class: 'btn green wide', type: 'button', onclick: act(() => DS.buyModule(s, m.id, 1)) }, qLabel);
+    const btn = h('button', { class: 'btn green wide buy', type: 'button', onclick: act(() => DS.buyModule(s, m.id, 1)) }, qLabel, costs);
     B.text(qLabel, () => (s.mods[m.id] || 0) > 0 ? 'Améliorer' : 'Installer');
     B.text(lvl, () => 'Niveau ' + (s.mods[m.id] || 0));
     B.text(prod, () => perLevel(s, m));
@@ -447,7 +460,7 @@
       h('div', { class: 'c-head' }, h('img', { class: 'thumb', src: DS.roomURL(m.room), alt: '' }), h('div', { class: 'grow' }, h('h3', null, m.name), lvl)),
       h('p', { class: 'desc' }, m.desc),
       h('div', { class: 'stat' }, img(m.icon), prod),
-      costs, btn);
+      btn);
   }
 
   // ---------- Pagination des catalogues (état d’interface uniquement)
@@ -478,13 +491,14 @@
       return (a===b ? a : a+'–'+b)+' / '+t;
     });
     B.dis(prev,()=>page===0); B.dis(next,()=>page+per>=items().length);
+    B.hide(pager,()=>!items().length); // liste vide : pas de « 0 / 0 » ni de flèches inutiles
     el.append(grid,pager);
   }
 
   // ---------- Modules
   VIEWS.modules = function (el, B) {
     const s = ui.s;
-    const modes = h('div', { class: 'toolbar' }, h('span', { class: 'lbl' }, 'Quantité'));
+    const modes = h('div', { class: 'toolbar seg', role: 'group', 'aria-label': 'Quantité à acheter' }, h('span', { class: 'lbl' }, 'Quantité'));
     for (const m of [1, 10, 'max']) {
       const b = h('button', { class: 'btn small dark', type: 'button', onclick: act(() => { ui.buyMode = m; }) }, m === 'max' ? 'MAX' : '×' + m);
       B.cls(b, 'sel', () => ui.buyMode === m);
@@ -515,8 +529,9 @@
       if (ui.buyMode === 'max') return Math.max(1, DS.modMax(s, m));
       return ui.buyMode;
     };
-    const label = h('span');
-    const btn = h('button', { class: 'btn green', type: 'button', onclick: act(() => DS.buyModule(s, m.id, ui.buyMode)) }, label);
+    const label = h('span', { class: 'buy-l' });
+    // Achat : un seul bouton large, le coût est dans le bouton (on voit d'un coup ce qu'on paie et ce qui manque).
+    const btn = h('button', { class: 'btn green buy', type: 'button', onclick: act(() => DS.buyModule(s, m.id, ui.buyMode)) }, label, costs);
     B.text(lvl, () => 'Niv. ' + (s.mods[m.id] || 0));
     B.text(per, () => perLevel(s, m) || '—');
     B.text(tot, () => totalOut(s, m));
@@ -531,14 +546,20 @@
       return (L - prev) / (next - prev);
     }, '#ffd23a', true);
     B.text(ms, () => { const nx = DS.nextMilestone(s.mods[m.id] || 0); return nx ? 'Prochain palier : niv. ' + nx + ' (production ×2)' : 'Tous les paliers atteints'; });
+    // Effet : « avant → après » pour les modules qui produisent ; les autres gardent leurs lignes « par niveau ».
+    const fx = h('div', { class: 'fx' });
+    B.html(fx, () => effectRows(s, m, n()).map(r =>
+      '<div class="fx-row"><span class="fx-k">' + r.name + ' / s</span><span class="fx-v"><span class="fx-a">+' + fmt(r.before) + '</span>' +
+      '<i class="fx-arrow" aria-hidden="true">→</i><b class="fx-b">+' + fmt(r.after) + '</b></span>' +
+      '<span class="sr-only"> (après achat)</span></div>').join(''));
     const card = h('article', { class: 'card frame' },
       h('div', { class: 'c-head' }, h('img', { class: 'thumb', src: DS.roomURL(m.room), alt: '' }),
         h('div', { class: 'grow' }, h('h3', null, m.name), h('p', { class: 'desc' }, m.desc)), lvl),
-      h('div', { class: 'stat' }, img(m.icon), 'Par niveau : ', per),
-      (m.prod || m.hull) ? h('div', { class: 'stat' }, img('star'), 'Total : ', tot) : null,
+      m.prod ? fx : h('div', { class: 'stat' }, img(m.icon), 'Par niveau : ', per),
+      (!m.prod && (m.hull)) ? h('div', { class: 'stat' }, img('star'), 'Total : ', tot) : null,
       m.use ? h('div', { class: 'stat' }, img('energy'), 'Entretien : ', h('b', { class: 'neg' }, upkeep(m) + ' par niveau')) : null,
       h('div', { class: 'milestone' }, h('div', { class: 'stat' }, ms), msBar),
-      h('div', { class: 'foot' }, costs, btn));
+      h('div', { class: 'foot' }, btn));
     const E = DS.c(s).E;
     if ((E.autoAll || (E.autoTier1 && DS.TIER1.includes(m.id))) && m.id !== 'cryo') {
       const cb = h('input', { type: 'checkbox', id: 'auto-' + m.id });
@@ -572,13 +593,13 @@
       if (!list.length) g.append(h('p', { class: 'stat' }, 'Toutes les technologies disponibles dans ce secteur ont été recherchées.'));
       for (const r of list) {
         const costs = h('div', { class: 'costs' });
-        const btn = h('button', { class: 'btn orange', type: 'button', onclick: act(() => DS.buyResearch(s, r.id)) }, img('flask'), 'Rechercher');
+        const btn = h('button', { class: 'btn orange buy', type: 'button', onclick: act(() => DS.buyResearch(s, r.id)) }, h('span', { class: 'buy-l' }, img('flask'), 'Rechercher'), costs);
         RB.html(costs, () => costHTML(s, r.cost));
         RB.dis(btn, () => !DS.has(s, r.cost));
         g.append(h('article', { class: 'card frame' },
           h('div', { class: 'c-head' }, img(r.icon), h('div', { class: 'grow' }, h('h3', null, r.name), h('p', { class: 'desc' }, r.desc))),
           h('div', { class: 'chips' }, h('span', { class: 'pill' }, r.effect), r.perm ? h('span', { class: 'pill green' }, 'Permanente') : null),
-          h('div', { class: 'foot' }, costs, btn)));
+          h('div', { class: 'foot' }, btn)));
       }
     });
     const next = h('p', { class: 'stat' });

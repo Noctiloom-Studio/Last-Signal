@@ -270,3 +270,25 @@ test('interface : « Améliorer » après le niveau 0, carte payable repérée, 
   assert.ok(/repeating-linear-gradient/.test(bloc), 'texture de barre absente');
   assert.ok(/\.btn:disabled\s*\{\s*border-style:dashed/.test(bloc), 'état désactivé non distinct');
 });
+
+// ---------------------------------------------------------------------------------------------- système « verre sombre » (LS-12)
+test('modernisation : système de design en verre, sans bordures en image, mouvement réduit respecté', () => {
+  const css = lire('css', 'style.css'), ui = lire('js', 'ui.js');
+  const bloc = css.slice(css.indexOf('LS-12'));
+  assert.ok(/\.game-shell \.frame\s*\{[^}]*border-image:none[^}]*border-radius:var\(--g-r\)/.test(bloc), 'les panneaux doivent être arrondis, sans bordure en image');
+  assert.ok(/:is\(\.btn,\.act,\.nav-btn,\.choice,\.tool-btn,\.sector-card,\.m-close\)\s*\{[^}]*border-image:none/.test(bloc), 'boutons encore biseautés');
+  assert.ok(/backdrop-filter:blur/.test(bloc), 'verre dépoli absent');
+  assert.ok(/prefers-reduced-motion:reduce/.test(bloc), 'mouvement réduit non respecté dans le nouveau système');
+  assert.ok(/B\.hide\(pager/.test(ui), 'pager vide non masqué');
+});
+
+// ---------------------------------------------------------------------------------------------- cartes d'amélioration repensées (LS-13)
+test('cartes : effet avant → après, achat en un bouton avec le coût dedans, sélecteur de quantité segmenté', () => {
+  const css = lire('css', 'style.css'), ui = lire('js', 'ui.js');
+  const bloc = css.slice(css.indexOf('LS-13'));
+  assert.ok(/function effectRows\(/.test(ui) && /fx-arrow/.test(ui), 'effet avant → après absent');
+  assert.ok(/class: 'btn green buy'[^\n]*label, costs\)/.test(ui), 'le coût doit être dans le bouton d’achat des modules');
+  assert.ok(/class: 'btn orange buy'/.test(ui), 'le coût doit être dans le bouton de recherche');
+  assert.ok(/toolbar seg/.test(ui) && /\.toolbar\.seg/.test(bloc), 'sélecteur de quantité non segmenté');
+  assert.ok(/\.btn\.buy\s*\{[^}]*min-height:52px/.test(bloc), 'bouton d’achat sous 44 px');
+});
