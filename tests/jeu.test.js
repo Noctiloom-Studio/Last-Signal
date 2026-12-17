@@ -333,7 +333,7 @@ test('ARCHE-09 : chaque salle, raccourci et poste possède une illustration loca
 });
 
 test('ARCHE-09 : planches, titre et deux tuiles WebP pour chaque panorama', () => {
-  const fichiers = ['arche/icones', 'arche/salles', 'title/reborn'];
+  const fichiers = ['arche/icones', 'arche/salles', 'arche/coque', 'title/reborn'];
   for (const nom of fs.readdirSync(path.join(racine, 'assets'))) {
     if (/^fond-[a-z]+-[12]\.png$/.test(nom)) fichiers.push('panoramas/' + nom.slice(0, -4));
   }
@@ -341,4 +341,26 @@ test('ARCHE-09 : planches, titre et deux tuiles WebP pour chaque panorama', () =
     const data = fs.readFileSync(path.join(racine, 'assets', nom + '.webp'));
     assert.equal(data.toString('ascii', 8, 12), 'WEBP', nom);
   }
+});
+
+test('équipage en coupe, postes, binômes et mouvement réduit', () => {
+  const DS = chargerMoteur();
+  vm.runInNewContext(lire('js', 'equipage.js'), { window: { DS } });
+  const { repartir, avancer } = DS.equipage;
+  const salles = ['solar', 'lab', 'greenhouse', 'foundry'].map(id => ({ id, w: 44, h: 30 }));
+  const crew = { total: 4, roles: { engineer: 1, technician: 1, botanist: 1, scientist: 1 } };
+  assert.equal(repartir([], crew).length, 0);
+  assert.deepEqual(Object.fromEntries(repartir(salles, crew).map(w => [w.role, w.room.id])),
+    { engineer: 'foundry', technician: 'solar', botanist: 'greenhouse', scientist: 'lab' });
+  const duo = repartir(salles.slice(0, 1), crew);
+  assert.equal(duo.length, 2);
+  const poses = new Set();
+  for (let i=0; i<600; i++) {
+    duo.forEach(w => poses.add(avancer(w, 1/30)));
+    assert.ok(duo[0].x >= 8 && duo[1].x <= 36 && duo[1].x-duo[0].x >= 16);
+  }
+  assert.equal(poses.size, 6);
+  const avant = JSON.stringify(duo);
+  duo.forEach(w => avancer(w, 0));
+  assert.equal(JSON.stringify(duo), avant);
 });

@@ -644,6 +644,7 @@
         }
       }
     }
+    if (DS.coque?.prete) return c;
     // Bagues chromées des trois moteurs : traces très fines au pixel physique.
     for (const e of moteurs) {
       for (let k = 0; k < 3; k++) {
@@ -670,10 +671,12 @@
     const n = Math.max(8, spec.rooms.length + (spec.rooms.length % 2));
     const cols = n / 2;
     const bodyW = cols * (RW + WALL) + WALL, bodyH = BAND * 2 + 2 * (RH + WALL) + WALL;
-    const STERN = 66 + (spec.fusion ? 10 : 0), BOW = 84 + (spec.bowDrill ? 22 : 0) + (spec.mandibles ? 10 : 0);
+    const hd = DS.coque?.prete;
+    const STERN = (hd ? 101 : 66) + (spec.fusion ? 10 : 0);
+    const BOW = (hd ? 140 : 84) + (spec.bowDrill ? 22 : 0) + (spec.mandibles ? 10 : 0);
     // Antenne du Signal haute : réserver la marge nécessaire à sa couronne.
-    const TOP = spec.signal >= 2 ? 112 : 82;
-    const BOT = 56 + (spec.cocoon >= 0 ? 12 : 0);
+    const TOP = (spec.signal >= 2 ? 112 : 82) + (hd ? 18 : 0);
+    const BOT = (hd ? 68 : 56) + (spec.cocoon >= 0 ? 12 : 0);
     const bx = STERN, by = TOP;
     const W = STERN + bodyW + BOW, H = TOP + bodyH + BOT;
     const F = new DS.Forge(W, H);
@@ -689,7 +692,7 @@
 
     // ---- épine dorsale à gradins : les équipements s'y posent à des hauteurs variées
     const spine = [];
-    {
+    if (!hd) {
       let sx = bx + 6;
       const sEnd = bx + bodyW - 52, hs = [7, 12, 9, 14, 6, 11];
       let si = (cols * 3) % hs.length;
@@ -706,6 +709,7 @@
       }
     }
     const baseAt = (x, w) => {
+      if (hd) return by - 21;
       const c = x + w / 2;
       const sp = spine.find(p => c >= p.x0 && c < p.x1);
       return sp ? by - sp.h : by;
@@ -740,18 +744,25 @@
       let x = deckStart + Math.max(0, Math.floor((disponible - largeurTotale) / 2));
       for (const [k, o] of liste) {
         const xx = Math.round(Math.min(deckEnd - widths[k], x));
-        DORSAL[k](F, xx, baseAt(xx, widths[k]) - elevation, r, A, o || {});
+        const base = baseAt(xx, widths[k]) - elevation;
+        if (hd) {
+          const milieu = xx + (widths[k] >> 1);
+          F.rect(milieu-5, base, 10, by-base, 'hull', { bevel: 2 });
+          F.rect(milieu-3, base+2, 2, by-base-2, 'shipCopper', { bevel: 0 });
+          F.rect(milieu-7, base, 14, 3, 'steel', { bevel: 1 });
+        }
+        DORSAL[k](F, xx, base, r, A, o || {});
         x += (widths[k] + 3) * compression;
       }
     };
     // Les antennes et grands dômes restent devant les petits équipements.
-    placerRail(arriere, 16);
+    placerRail(arriere, hd && !avant.length ? 0 : 16);
     placerRail(avant, 0);
-    if (!items.length && deckEnd - deckStart > 100) {
+    if (!hd && !items.length && deckEnd - deckStart > 100) {
       const fx = deckStart + Math.round((deckEnd - deckStart) / 2);
       DORSAL.radiator(F, fx, baseAt(fx, 22), r, A, {});
     }
-    DORSAL.tower(F, bx + bodyW - 50, by, r, A);
+    if (!hd) DORSAL.tower(F, bx + bodyW - 50, by, r, A);
     F.rect(bx + 2, by - 3, bodyW - 6, 5, 'hull', { bevel: 2 });
 
     // ---- poupe : bloc moteur, nacelles, batteries
@@ -848,7 +859,7 @@
     text(F, 'ARCHE-09', bx + 50, by + bodyH - BAND + 3, 'white', 0.82);
 
     // ---- quille
-    const keelY = by + bodyH;
+    const keelY = by + bodyH + (hd ? 12 : 0);
     plates(F, bx + 8, keelY - 1, bodyW - 16, 8, r, {});
     if (bodyW > 120) plates(F, bx + 46, keelY + 5, bodyW - 92, 5, r, { mat: 'hullB' });
     const under = [];
@@ -880,55 +891,60 @@
       ? uStart + Math.round((uEnd - uStart) * 0.6) : uEnd;
     poserSousQuille(supports, 5, uStart, partage);
     poserSousQuille(outils, 11, supports.length ? partage : uStart, uEnd);
-    if (!under.length) {
+    if (!hd && !under.length) {
       VENTRAL.pod(F, bx + 30, keelY + 5, r, A, {});
       VENTRAL.spike(F, bx + bodyW - 30, keelY + 5, r, A, {});
     }
 
     // ---- proue
-    const nx0 = bx + bodyW, NL = 80;
-    const top = u => 0.02 + 0.5 * Math.pow(u, 1.7), bot = u => 0.98 - 0.4 * Math.pow(u, 1.5);
-    F.shape(nx0 - 3, by - 2, nx0 + NL, by + bodyH, (a, b) => {
-      const u = (a - nx0) / (NL - 2), v = (b - by) / bodyH;
-      if (u < 0) return v >= 0 && v <= 1;
-      return u <= 1 && v >= top(u) && v <= bot(u);
-    }, 'hull', { round: 10 });
-    F.shape(nx0, by, nx0 + NL - 10, by + bodyH * 0.5, (a, b) => {
-      const u = (a - nx0) / (NL - 2), v = (b - by) / bodyH;
-      return u >= 0.02 && u <= 0.9 && v >= top(u) + 0.02 && v <= top(u) + 0.12 + 0.1 * (1 - u);
-    }, 'steel', { bevel: 1.5, normal: [0.15, -0.6, 0.78] });
-    F.shape(nx0 + 4, by + bodyH * 0.62, nx0 + NL - 6, by + bodyH, (a, b) => {
-      const u = (a - nx0) / (NL - 2), v = (b - by) / bodyH;
-      return u >= 0.04 && u <= 0.85 && v <= bot(u) - 0.02 && v >= bot(u) - 0.1;
-    }, 'steel', { bevel: 1.5, normal: [0.1, 0.55, 0.82] });
-    F.shape(nx0 + 4, by + 6, nx0 + 50, by + 32, (a, b) => {
-      const u = (a - (nx0 + 26)) / 24, v = (b - (by + 32)) / 26;
-      return u * u + v * v <= 1 && b < by + 29 && (b - by) / bodyH >= top(Math.max(0, (a - nx0) / (NL - 2))) + 0.13;
-    }, 'glass', { round: 5 });
-    for (const k of [16, 26, 36]) F.line(nx0 + k, by + 12 + (k - 16) * 0.25, nx0 + k - 2, by + 28, 'steel', { tone: 0.55 });
-    F.line(nx0 + 12, by + 22, nx0 + 22, by + 15, 'white', { tone: 0.95 });
-    // Cockpit polygonal : montants, verrière stratifiée et consoles éclairées.
-    F.line(nx0 + 10, by + 17, nx0 + 42, by + 15, 'shipGlass', { tone: 0.89 });
-    F.line(nx0 + 11, by + 20, nx0 + 37, by + 20, 'glowC', { tone: 0.72 });
-    F.line(nx0 + 44, by + 12, nx0 + 38, by + 31, 'shipRib', { tone: 0.78 });
-    F.line(nx0 + 29, by + 12, nx0 + 27, by + 31, 'shipRib', { tone: 0.62 });
-    F.rect(nx0 + 12, by + 27, 22, 2, 'shipShadow', { bevel: 0 });
-    for (let k = 0; k < 5; k++) F.px(nx0 + 13 + k * 4, by + 27, k % 2 ? 'glowC' : 'glowO', 0.88);
-    for (let k = 0; k < 4; k++) F.line(nx0 + 8 + k * 14, by + bodyH * 0.45 + k * 2, nx0 + 12 + k * 14, by + bodyH * 0.8 - k * 3, 'hull', { shift: -1 });
-    for (let k = 0; k < 6; k++) F.px(nx0 + 10 + k * 9, by + bodyH * 0.55 + k * 0.6, 'steel', 0.85);
-    // marques des sauts
-    for (let k = 0; k < spec.jumps; k++) F.rect(nx0 + 8 + k * 4, Math.round(by + bodyH * 0.42), 2, 5, spec.emissions && k < spec.emissions * 6 ? 'gold' : 'white', { bevel: 0, tone: 0.75 });
-    // Nervures et facettes de proue, lisibles même sur fond très lumineux.
-    F.line(nx0 + 8, by + bodyH * 0.74, nx0 + 55, by + bodyH * 0.68, 'shipShadow', { tone: 0.18 });
-    F.line(nx0 + 7, by + bodyH * 0.7, nx0 + 51, by + bodyH * 0.65, 'shipRib', { tone: 0.53 });
-    for (let k = 0; k < 7; k++) {
-      const xx = nx0 + 10 + k * 8, yy = Math.round(by + bodyH * (0.78 - k * 0.011));
-      F.px(xx, yy, 'shipRib', 0.66); F.px(xx + 1, yy + 1, 'shipShadow', 0.12);
+    const nx0 = bx + bodyW + (hd ? 54 : 0), NL = 80;
+    if (hd) {
+      A.blink.push({ x: nx0 + 74, y: by + 46, c: '#bff4ff', steady: true });
+    } else {
+      const top = u => 0.02 + 0.5 * Math.pow(u, 1.7), bot = u => 0.98 - 0.4 * Math.pow(u, 1.5);
+      F.shape(nx0 - 3, by - 2, nx0 + NL, by + bodyH, (a, b) => {
+        const u = (a - nx0) / (NL - 2), v = (b - by) / bodyH;
+        if (u < 0) return v >= 0 && v <= 1;
+        return u <= 1 && v >= top(u) && v <= bot(u);
+      }, 'hull', { round: 10 });
+      F.shape(nx0, by, nx0 + NL - 10, by + bodyH * 0.5, (a, b) => {
+        const u = (a - nx0) / (NL - 2), v = (b - by) / bodyH;
+        return u >= 0.02 && u <= 0.9 && v >= top(u) + 0.02 && v <= top(u) + 0.12 + 0.1 * (1 - u);
+      }, 'steel', { bevel: 1.5, normal: [0.15, -0.6, 0.78] });
+      F.shape(nx0 + 4, by + bodyH * 0.62, nx0 + NL - 6, by + bodyH, (a, b) => {
+        const u = (a - nx0) / (NL - 2), v = (b - by) / bodyH;
+        return u >= 0.04 && u <= 0.85 && v <= bot(u) - 0.02 && v >= bot(u) - 0.1;
+      }, 'steel', { bevel: 1.5, normal: [0.1, 0.55, 0.82] });
+      F.shape(nx0 + 4, by + 6, nx0 + 50, by + 32, (a, b) => {
+        const u = (a - (nx0 + 26)) / 24, v = (b - (by + 32)) / 26;
+        return u * u + v * v <= 1 && b < by + 29 && (b - by) / bodyH >= top(Math.max(0, (a - nx0) / (NL - 2))) + 0.13;
+      }, 'glass', { round: 5 });
+      for (const k of [16, 26, 36]) F.line(nx0 + k, by + 12 + (k - 16) * 0.25, nx0 + k - 2, by + 28, 'steel', { tone: 0.55 });
+      F.line(nx0 + 12, by + 22, nx0 + 22, by + 15, 'white', { tone: 0.95 });
+      // Cockpit polygonal : montants, verrière stratifiée et consoles éclairées.
+      F.line(nx0 + 10, by + 17, nx0 + 42, by + 15, 'shipGlass', { tone: 0.89 });
+      F.line(nx0 + 11, by + 20, nx0 + 37, by + 20, 'glowC', { tone: 0.72 });
+      F.line(nx0 + 44, by + 12, nx0 + 38, by + 31, 'shipRib', { tone: 0.78 });
+      F.line(nx0 + 29, by + 12, nx0 + 27, by + 31, 'shipRib', { tone: 0.62 });
+      F.rect(nx0 + 12, by + 27, 22, 2, 'shipShadow', { bevel: 0 });
+      for (let k = 0; k < 5; k++) F.px(nx0 + 13 + k * 4, by + 27, k % 2 ? 'glowC' : 'glowO', 0.88);
+      for (let k = 0; k < 4; k++) F.line(nx0 + 8 + k * 14, by + bodyH * 0.45 + k * 2, nx0 + 12 + k * 14, by + bodyH * 0.8 - k * 3, 'hull', { shift: -1 });
+      for (let k = 0; k < 6; k++) F.px(nx0 + 10 + k * 9, by + bodyH * 0.55 + k * 0.6, 'steel', 0.85);
+      // marques des sauts
+      for (let k = 0; k < spec.jumps; k++) F.rect(nx0 + 8 + k * 4, Math.round(by + bodyH * 0.42), 2, 5, spec.emissions && k < spec.emissions * 6 ? 'gold' : 'white', { bevel: 0, tone: 0.75 });
+      // Nervures et facettes de proue, lisibles même sur fond très lumineux.
+      F.line(nx0 + 8, by + bodyH * 0.74, nx0 + 55, by + bodyH * 0.68, 'shipShadow', { tone: 0.18 });
+      F.line(nx0 + 7, by + bodyH * 0.7, nx0 + 51, by + bodyH * 0.65, 'shipRib', { tone: 0.53 });
+      for (let k = 0; k < 7; k++) {
+        const xx = nx0 + 10 + k * 8, yy = Math.round(by + bodyH * (0.78 - k * 0.011));
+        F.px(xx, yy, 'shipRib', 0.66); F.px(xx + 1, yy + 1, 'shipShadow', 0.12);
+      }
+      F.ellipse(nx0 + NL - 12, by + bodyH * 0.56, 2.6, 2.6, 'glowC');
+      A.blink.push({ x: nx0 + NL - 12, y: Math.round(by + bodyH * 0.56), c: '#bff4ff', steady: true });
+      A.blink.push({ x: nx0 + 30, y: by + 6, c: '#ff4d5e' }, { x: nx0 + 30, y: by + bodyH - 6, c: '#5aff8a' });
     }
-    F.ellipse(nx0 + NL - 12, by + bodyH * 0.56, 2.6, 2.6, 'glowC');
-    A.blink.push({ x: nx0 + NL - 12, y: Math.round(by + bodyH * 0.56), c: '#bff4ff', steady: true });
-    A.blink.push({ x: nx0 + 30, y: by + 6, c: '#ff4d5e' }, { x: nx0 + 30, y: by + bodyH - 6, c: '#5aff8a' });
     if (spec.boom) {
+      if (hd) F.poly([[nx0 + 19, by + 3], [nx0 + 29, by + 3], [nx0 + 39, by + 29], [nx0 + 20, by + 24]], 'steel', { bevel: 2 });
       F.line(nx0 + 20, by + 4, nx0 + NL + 26, by - 8, 'steel');
       F.line(nx0 + 20, by + 6, nx0 + NL + 26, by - 6, 'hull');
       for (let k = 0; k < 4; k++) F.px(nx0 + 34 + k * 16, by + 1 - k * 3, 'steel', 0.95);
@@ -945,8 +961,8 @@
     if (spec.mandibles) {
       const tools = DS.spriteTools;
       const ty = by + bodyH * 0.56, tipX = nx0 + NL + 8 + (spec.bowDrill ? 10 : 0);
-      F.shape(nx0 + 30, by + 4, tipX + 4, ty, tools.stroke([[nx0 + 34, by + 18], [nx0 + 60, by + 16], [tipX - 6, ty - 14], [tipX, ty - 4]], 4, 1.4), 'steel', { round: 2.5 });
-      F.shape(nx0 + 30, ty, tipX + 4, by + bodyH, tools.stroke([[nx0 + 34, by + bodyH - 14], [nx0 + 60, by + bodyH - 12], [tipX - 6, ty + 14], [tipX, ty + 6]], 4, 1.4), 'steel', { round: 2.5 });
+      F.shape(nx0, by + 4, tipX + 4, ty, tools.stroke([[nx0 + (hd ? 15 : 34), by + (hd ? 23 : 18)], [nx0 + 60, by + 16], [tipX - 6, ty - 14], [tipX, ty - 4]], 4, 1.4), 'steel', { round: 2.5 });
+      F.shape(nx0, ty, tipX + 4, by + bodyH, tools.stroke([[nx0 + (hd ? 9 : 34), by + bodyH - (hd ? 24 : 14)], [nx0 + 60, by + bodyH - 12], [tipX - 6, ty + 14], [tipX, ty + 6]], 4, 1.4), 'steel', { round: 2.5 });
       F.px(tipX, ty - 4, 'glowO', 1); F.px(tipX, ty + 6, 'glowO', 1);
     }
     // anneau de saut (moitié avant)
@@ -962,6 +978,11 @@
     const cvHD = finitionHD(cv, bx, by, bodyW, bodyH, roomRects, engines);
     DS.arche?.peindreSalles(cv, roomRects, 1);
     DS.arche?.peindreSalles(cvHD, roomRects, 2);
+    if (hd) {
+      DS.coque.peindre(cv, 1, spec, bx + 1, by + 1, bodyW, roomRects);
+      DS.coque.peindre(cvHD, 2, spec, bx + 1, by + 1, bodyW, roomRects);
+      engines.forEach((m, i) => { m.x = 14; m.y = by + [12,44,77][i]; });
+    }
     const P = 1, sh = (o) => o && Object.assign({}, o, { x: o.x + P, y: o.y + P });
     const blink = A.blink.map((l, i) => Object.assign({}, l, { x: l.x + P, y: l.y + P, p: (i * 1.7) % 6.28 }));
     for (let i = 0; i < A.lights.length; i += 3) blink.push({ x: A.lights[i][0] + P, y: A.lights[i][1] + P, c: '#ff9a2e', p: i * 0.3 });

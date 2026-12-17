@@ -46,17 +46,14 @@
     frames['salle-' + id] = ['salles', colonnes[x]+4, lignes[y]+4,
       colonnes[x+1]-colonnes[x]-8, lignes[y+1]-lignes[y]-8];
   });
+  const urlSalles = typeof document !== 'undefined' && document.currentScript ? new URL('../assets/arche/salles.webp', document.currentScript.src).href : 'assets/arche/salles.webp';
   let planche;
   function chargerSalles() {
     if (planche) return;
     planche = new Image();
     planche.decoding = 'async';
     planche.fetchPriority = 'low';
-    planche.onload = () => {
-      // La première construction du vaisseau peut avoir précédé le décodage.
-      if (DS.ui.scene) DS.ui.scene.shipKey = '';
-    };
-    planche.src = 'assets/arche/salles.webp';
+    planche.src = urlSalles;
   }
   function peindreSalles(surface, pieces, echelle) {
     if (!planche?.naturalWidth) return;
@@ -174,5 +171,5 @@
       ] });
     };
   }
-  DS.arche = { art, salle, recherche, anticiper, chargerSalles, peindreSalles, bindProfile };
+  DS.arche = { get sallesPretes() { return !!planche?.naturalWidth; }, art, salle, recherche, anticiper, chargerSalles, peindreSalles, bindProfile };
 })(window.DS);

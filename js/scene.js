@@ -467,7 +467,7 @@
       special: theme.special || null, kinds: theme.objects };
   }
   // ------------------------------------------------------------------ scène principale
-  const RW = DS.SHIP_ROOM.w, RH = DS.SHIP_ROOM.h;
+  const RW = DS.SHIP_ROOM.w;
   class Scene {
     constructor(cv) {
       this.cv = cv;
@@ -500,7 +500,7 @@
     // pour épouser le rapport largeur / hauteur de la zone d'affichage (setAspect). Aucun effet sur le jeu.
     fit() {
       if (!this.ship) return;
-      const W = Math.max(440, Math.min(840, this.ship.W + 150));
+      const W = Math.max(440, Math.min(840, this.ship.W + (DS.coque?.prete ? 80 : 150)));
       let H = Math.max(Math.round(W * 0.44), this.ship.H + 44);
       if (this.aspect) H = Math.max(H, Math.round(W / this.aspect));
       if (W !== this.W || H !== this.H) {
@@ -553,14 +553,14 @@
       const spec = DS.shipSpec(s);
       const fx = { drones: spec.drones, shield: spec.shield };
       delete spec.drones; delete spec.shield;
-      const key = DS.shipKey(spec);
+      const key = DS.shipKey(spec) + (DS.arche?.sallesPretes ? '/salles' : '') + (DS.coque?.prete ? '/hd' : '');
       const now = Date.now();
       if (key !== this.shipKey && (!this.ship || now - (this.builtAt || 0) > 1000)) {
         this.shipKey = key;
         this.builtAt = now;
         this.ship = DS.buildShip(spec);
         this.fit();
-        this.walkers = [];
+        this.crewKey = null;
       }
       Object.assign(this.ship.fx, fx);
       if (String(s.sector) !== this.bgKey ||
@@ -569,13 +569,12 @@
         this.bg = buildBackground(s.sector);
         this.resetObjects();
       }
-      const lit = this.ship.rooms.filter(rm => rm.id !== 'empty');
-      const want = lit.length ? Math.min(s.crew.total, lit.length * 2) : 0;
-      while (this.walkers.length < want) {
-        const room = lit[this.walkers.length % lit.length];
-        this.walkers.push({ room, x: 4 + Math.random() * (RW - 10), dir: Math.random() < 0.5 ? -1 : 1, pause: 0, suit: ['#ff9a2e', '#e8f0ff', '#5fd0ff', '#ffd23a', '#7fe35a'][this.walkers.length % 5] });
+      const crewKey = s.crew.total + '/' + Object.values(s.crew.roles).join('/');
+      if (this.crewKey !== crewKey) {
+        this.crewKey = crewKey;
+        const lit = this.ship.rooms.filter(rm => rm.id !== 'empty');
+        this.walkers = DS.equipage.repartir(lit, s.crew);
       }
-      if (this.walkers.length > want) this.walkers.length = want;
       // sondes qui décollent des hangars
       if (s.exps.length > this.lastExps && this.ship.fx.hangars.length) {
         const h = this.ship.fx.hangars[(s.exps.length - 1) % this.ship.fx.hangars.length];
@@ -777,22 +776,7 @@
         ctx.drawImage(sh.canvasHD, o.x * 2, oy * 2);
         ctx.setTransform(2, 0, 0, 2, 0, 0);
       } else ctx.drawImage(sh.canvas, o.x, oy);
-      // équipage
-      for (const w of this.walkers) {
-        if (!still) {
-          if (w.pause > 0) w.pause -= dt;
-          else {
-            w.x += w.dir * dt * 7;
-            if (w.x < 2 || w.x > RW - 6) { w.dir *= -1; w.x = Math.max(2, Math.min(RW - 6, w.x)); }
-            if (Math.random() < dt * 0.3) w.pause = 0.5 + Math.random() * 2;
-          }
-        }
-        const X = o.x + w.room.x + Math.round(w.x), Y = oy + w.room.y + RH - 4;
-        const step = still || w.pause > 0 ? 0 : Math.floor(t * 7) % 2;
-        px(ctx, X, Y - 9, 3, 3, '#eef3fa'); px(ctx, X + 1, Y - 8, 2, 1, '#2fa2f0');
-        px(ctx, X, Y - 6, 3, 4, w.suit); px(ctx, X, Y - 6, 1, 4, 'rgba(255,255,255,.35)');
-        px(ctx, X, Y - 2, 1, 2, '#1a1f2b'); px(ctx, X + 2, Y - 2 + (step ? -1 : 0), 1, 2 + (step ? 1 : 0), '#1a1f2b');
-      }
+      DS.equipage.peindre(ctx, this.walkers, o.x, oy, move);
       // feux
       for (const l of sh.lights) {
         const on = l.steady || still || Math.sin(t * 2.2 + l.p) > -0.2;
