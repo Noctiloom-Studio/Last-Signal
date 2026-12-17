@@ -80,6 +80,13 @@
     const stage=make('div','ls-title-layout'),art=make('div','title-art'),image=make('img');
     image.fetchPriority='high';image.src='assets/title/reborn.webp';image.alt='';image.draggable=false;
     art.append(image,make('h1','sr-only','Last Signal — ARCHE-09'));
+    const immersive=make('button','tool-btn frame immersive-toggle titre-immersive');
+    immersive.type='button';immersive.hidden=true;immersive.id='titre-immersive-toggle';
+    immersive.innerHTML="<svg viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\" focusable=\"false\"><path class=\"agrandir\" d=\"M9 3H3v6m12-6h6v6M3 15v6h6m12-6v6h-6\"/><path class=\"reduire\" d=\"M3 9h6V3m12 6h-6V3M9 21v-6H3m12 6v-6h6\"/></svg>";
+    immersive.setAttribute('aria-label','Passer en plein écran');
+    immersive.setAttribute('aria-pressed','false');
+    const info=make('p','titre-immersive-info');info.id='titre-plein-ecran-info';info.hidden=true;info.setAttribute('role','status');
+    art.append(immersive,info);DS.pleinEcran?.lier(immersive);
     menu=make('nav','menu');menu.setAttribute('aria-label','Menu principal');
     cont=command('Continuer','play',()=>{if(!cont.disabled)opts.onContinue?.();},'btn primary');
     menu.append(cont,command('Nouvelle partie','ship',newGame,'btn'),command('Importer','data',codes),command('Options','gear',options));

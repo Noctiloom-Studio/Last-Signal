@@ -396,51 +396,77 @@ test('ARCHE-09 garde sa silhouette et toutes ses salles avec les recherches déb
   }
 });
 
-test('plein écran obligatoire, refus, annulation et reprise sans double démarrage', async () => {
-  const manifeste = JSON.parse(lire('manifest.webmanifest'));
-  assert.equal(manifeste.display, 'fullscreen');
-  assert.equal(manifeste.orientation, 'portrait');
-  const DS = {};
-  const actions = {};
-  const bouton = { focus() {} }, retour = {}, lien = {}, message = {};
-  const jeu = { classList: { toggle() {} } };
-  const panneau = {
-    hidden: true,
-    querySelector: selecteur => ({ p: message, '.retour': retour, a: lien })[selecteur] || bouton
-  };
-  const page = { requestFullscreen: () => Promise.reject(new Error('refus')) };
-  const document = {
-    documentElement: page,
-    getElementById: id => id === 'game-shell' ? jeu : panneau,
-    addEventListener: (nom, fn) => { actions[nom] = fn; }
-  };
-  const window = { DS, addEventListener(nom, fn) { actions[nom] = fn; } };
-  vm.runInNewContext(lire('js', 'plein-ecran.js'), {
-    document, window, navigator: {}, matchMedia: () => ({ matches: false })
-  });
-  let entrees = 0;
-  DS.pleinEcran.jouer(() => entrees++);
-  await Promise.resolve();
-  assert.equal(entrees, 0);
-  assert.equal(panneau.hidden, false);
-  assert.equal(jeu.inert, true);
-  actions.pageshow({ persisted: false });
-  assert.match(message.textContent, /refusé/);
-  retour.onclick();
-  document.fullscreenElement = page;
-  actions.fullscreenchange();
-  assert.equal(entrees, 0, 'la demande annulée ne doit plus démarrer la partie');
-  DS.pleinEcran.jouer(() => entrees++);
-  assert.equal(entrees, 1);
-  document.fullscreenElement = null;
-  actions.fullscreenchange();
-  assert.equal(jeu.inert, true);
-  assert.match(bouton.textContent, /Reprendre/);
-  page.requestFullscreen = () => { document.fullscreenElement = page; return Promise.resolve(); };
-  bouton.onclick();
-  actions.fullscreenchange();
-  await Promise.resolve();
-  assert.equal(jeu.inert, false);
-  assert.equal(panneau.hidden, true);
-  assert.equal(entrees, 1);
+// La décision du 17 décembre remplace l'obligation précédente ; le manifeste
+// d'installation portrait et tous les autres contrôles restent inchangés.
+function contextePleinEcran({support=true,refus=false,installe=false,prefixe=false}={}) {
+  const DS={}, actions={}, modes={}, classes=new Map(), boutons=[];
+  const btn=()=>({hidden:true,title:'',attrs:{},classList:{toggle(n,v){this[n]=v;}},setAttribute(n,v){this.attrs[n]=v;},addEventListener(n,f){this[n]=f;}});
+  const header=btn(),titre=btn();boutons.push(header,titre);
+  let requetes=0,sorties=0,alertes=0;
+  DS.emit=()=>alertes++;
+  const jeu={classList:{toggle(n,v){classes.set(n,v);}}};
+  const page={};
+  const document={documentElement:page,fullscreenEnabled: support?undefined:false,
+    getElementById:id=>id==='game-shell'?jeu:id==='immersive-toggle'?header:null,
+    addEventListener:(n,f)=>actions[n]=f};
+  const changement=prefixe?'webkitfullscreenchange':'fullscreenchange';
+  const prop=prefixe?'webkitFullscreenElement':'fullscreenElement';
+  if(support){
+    page[prefixe?'webkitRequestFullscreen':'requestFullscreen']=function(){
+      assert.equal(this,page);requetes++;
+      if(refus)return Promise.reject(Error('refus'));
+      document[prop]=page;actions[changement]();return Promise.resolve();
+    };
+    document[prefixe?'webkitExitFullscreen':'exitFullscreen']=function(){
+      assert.equal(this,document);sorties++;document[prop]=null;actions[changement]();return Promise.resolve();
+    };
+  }
+  const window={DS,addEventListener:(n,f)=>actions[n]=f};
+  vm.runInNewContext(lire('js','plein-ecran.js'),{document,window,navigator:{},matchMedia:q=>(modes[q]??={matches:installe&&q.includes('standalone')})});
+  DS.pleinEcran.lier(titre);
+  return {DS,actions,document,header,titre,classes,prop,changement,get requetes(){return requetes},get sorties(){return sorties},get alertes(){return alertes}};
+}
+test('plein écran facultatif : démarrage sans geste ni demande, installation portrait conservée',()=>{
+  const manifeste=JSON.parse(lire('manifest.webmanifest'));
+  assert.equal(manifeste.display,'fullscreen');assert.equal(manifeste.orientation,'portrait');
+  const c=contextePleinEcran();let entrees=0;
+  c.DS.pleinEcran.jouer(()=>entrees++);c.DS.pleinEcran.jouer(()=>entrees++,false);
+  assert.equal(entrees,1);assert.equal(c.requetes,0);
+  assert.equal(c.header.hidden,false);assert.equal(c.titre.hidden,false);
+  assert.equal(c.header.attrs['aria-pressed'],'false');
+});
+test('plein écran facultatif : bouton titre et cockpit synchronisés, sortie native et reprise sans redémarrage',async()=>{
+  const c=contextePleinEcran();let entrees=0;
+  c.titre.click();await Promise.resolve();
+  assert.equal(c.requetes,1);assert.equal(c.header.attrs['aria-pressed'],'true');
+  assert.match(c.titre.title,/Quitter/);
+  c.DS.pleinEcran.jouer(()=>entrees++);
+  c.header.click();await Promise.resolve();assert.equal(c.sorties,1);
+  assert.equal(c.titre.attrs['aria-pressed'],'false');
+  c.header.click();await Promise.resolve();c.document[c.prop]=null;c.actions[c.changement]();
+  assert.equal(c.header.attrs['aria-pressed'],'false');assert.equal(c.classes.get('en-plein-ecran'),false);
+  c.actions.pageshow({persisted:true});assert.equal(entrees,1);assert.equal(c.requetes,2);
+});
+test('refus du navigateur, absence d’API ou PWA installée : jamais de blocage de la partie',async()=>{
+  const r=contextePleinEcran({refus:true});let entrees=0;
+  r.DS.pleinEcran.jouer(()=>entrees++);r.header.click();await Promise.resolve();
+  assert.equal(r.alertes,1);assert.equal(r.header.attrs['aria-pressed'],'false');assert.equal(entrees,1);
+  for(const opts of [{support:false},{installe:true}]){
+    const c=contextePleinEcran(opts);assert.equal(c.header.hidden,true);assert.equal(c.titre.hidden,true);
+    c.DS.pleinEcran.jouer(()=>entrees++);assert.equal(c.requetes,0);
+    assert.equal(c.classes.get('en-plein-ecran'),!!opts.installe);
+  }
+  assert.equal(entrees,3);
+});
+test('API WebKit préfixée : entrée et sortie sur demande explicite',async()=>{
+  const c=contextePleinEcran({prefixe:true});c.titre.click();await Promise.resolve();
+  assert.equal(c.header.attrs['aria-pressed'],'true');c.header.click();await Promise.resolve();
+  assert.equal(c.header.attrs['aria-pressed'],'false');assert.equal(c.requetes,1);assert.equal(c.sorties,1);
+});
+test('les deux commandes sont accessibles et aucun écran de plein écran obligatoire ne subsiste',()=>{
+  const html=lire('index.html'),titre=lire('js','titre.js'),css=lire('assets','arche','interface.css');
+  assert.match(html,/id="immersive-toggle"[^>]+aria-label="Passer en plein écran"/);
+  assert.doesNotMatch(html,/id="plein-ecran"/);
+  assert.match(titre,/DS\.pleinEcran\?\.lier\(immersive\)/);
+  assert.match(css,/\.immersive-toggle\[hidden\]/);
 });

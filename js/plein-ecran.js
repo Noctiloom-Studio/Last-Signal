@@ -1,105 +1,86 @@
-/* Le plein écran doit être demandé pendant un geste de l’utilisateur.
-   Une sortie native reste toujours possible. Seul un nouvel appui relance la demande. */
+/* Plein écran facultatif, comme dans Aetherium : uniquement sur un appui.
+   L'entrée en partie et la sortie native ne dépendent jamais du plein écran. */
 'use strict';
 (function (DS) {
   const page = document.documentElement;
   const jeu = document.getElementById('game-shell');
-  const panneau = document.getElementById('plein-ecran');
-  const message = panneau.querySelector('p');
-  const reprise = panneau.querySelector('button');
-  const retour = panneau.querySelector('.retour');
-  const ouvrir = panneau.querySelector('a');
-  const plein = matchMedia('(display-mode: fullscreen)');
   const autonome = matchMedia('(display-mode: standalone)');
-  const demander = page.requestFullscreen || page.webkitRequestFullscreen;
-  const possible = demander && (document.fullscreenEnabled ?? document.webkitFullscreenEnabled ?? true);
-  let attente = null;
-  let enJeu = false;
-  let annulable = false;
-  let precedent = null;
-
-  function actif() {
-    return document.fullscreenElement || document.webkitFullscreenElement || plein.matches ||
-      navigator.standalone || (autonome.matches && !possible);
-  }
-
-  function masquer() {
-    jeu.inert = false;
-    panneau.hidden = true;
-    if (precedent?.isConnected) precedent.focus({ preventScroll: true });
-    precedent = null;
-  }
-
-  function afficher(refus = false) {
-    if (panneau.hidden) precedent = document.activeElement;
-    jeu.inert = true;
-    panneau.hidden = false;
-    reprise.hidden = !possible;
-    ouvrir.hidden = window.self === window.top || (possible && !refus);
-    reprise.textContent = enJeu ? 'Reprendre en plein écran' : 'Activer le plein écran';
-    retour.textContent = annulable ? 'Annuler' : 'Retour au titre';
-    if (!ouvrir.hidden) {
-      ouvrir.href = location.href;
-      message.textContent = 'Ouvrez Last Signal dans un onglet séparé pour autoriser le plein écran.';
-    } else if (!possible && (/iPhone|iPad|iPod/.test(navigator.userAgent) ||
-        (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1))) {
-      message.textContent = 'Dans Safari, touchez Partager, puis « Sur l’écran d’accueil ». Lancez ensuite Last Signal depuis son icône.';
-    } else if (!possible) {
-      message.textContent = 'Ce navigateur bloque le plein écran. Ouvrez le jeu dans un navigateur compatible ou lancez l’application installée.';
-    } else if (refus) {
-      message.textContent = 'Le navigateur a refusé le plein écran. Vérifiez les autorisations du site puis réessayez.';
-    } else {
-      message.textContent = 'Last Signal se joue en plein écran.';
-    }
-    panneau.querySelector('button:not([hidden]), a:not([hidden])').focus({ preventScroll: true });
-  }
-
+  const plein = matchMedia('(display-mode: fullscreen)');
+  const boutons = new Set();
+  let entre = false, enCours = false;
+  const natif = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
+  const installe = () => autonome.matches || navigator.standalone === true || (plein.matches && !natif());
+  const demande = () => page.requestFullscreen || page.webkitRequestFullscreen;
+  const sortie = () => document.exitFullscreen || document.webkitExitFullscreen;
+  const possible = () => !!demande() && !!sortie() &&
+    (document.fullscreenEnabled ?? document.webkitFullscreenEnabled ?? true);
   function synchroniser() {
-    if (!attente && !enJeu) return;
-    const pleinEcran = !!actif();
-    jeu.classList.toggle('en-plein-ecran', pleinEcran);
-    if (!pleinEcran) { afficher(); return; }
-    masquer();
-    const entrer = attente;
-    attente = null;
-    enJeu = true;
-    annulable = false;
-    entrer?.();
+    const actif = natif();
+    jeu.classList.toggle('en-plein-ecran', actif || installe());
+    for (const b of boutons) {
+      b.hidden = !actif && (installe() || !possible());
+      const label = actif ? 'Quitter le plein écran' : 'Passer en plein écran';
+      b.setAttribute('aria-pressed', String(actif));
+      b.setAttribute('aria-label', label);
+      b.title = label;
+      b.classList.toggle('is-exiting', actif);
+    }
   }
-
-  function refus() {
-    if (!actif() && (attente || enJeu)) afficher(true);
+  function signaler() {
+    const message = 'Le navigateur n’a pas autorisé le changement de plein écran. Vous pouvez continuer à jouer.';
+    const titre = document.getElementById('ls-titre');
+    const info = document.getElementById('titre-plein-ecran-info');
+    if (titre && !titre.hidden && info) {
+      info.textContent = message;
+      info.hidden = false;
+    } else DS.emit?.('toast', message, 'alert');
   }
-
-  function activer() {
-    if (actif() || !possible) { synchroniser(); return; }
+  function basculer() {
+    if (enCours || (!natif() && (installe() || !possible()))) return;
+    const quitter = natif();
+    const operation = quitter ? sortie() : demande();
+    if (!operation) return;
+    enCours = true;
     try {
-      const requete = page.requestFullscreen
-        ? page.requestFullscreen({ navigationUI: 'hide' })
-        : page.webkitRequestFullscreen();
-      // Les versions préfixées signalent le résultat uniquement par événement.
-      requete?.then(synchroniser, refus);
-    } catch { refus(); }
+      // Appel immédiat, pendant le geste utilisateur (y compris Safari préfixé).
+      const resultat = quitter ? operation.call(document) :
+        (page.requestFullscreen ? operation.call(page, { navigationUI: 'hide' }) : operation.call(page));
+      if (resultat && typeof resultat.then === 'function') {
+        resultat.then(() => { enCours = false; synchroniser(); },
+          () => { enCours = false; synchroniser(); signaler(); });
+      } else {
+        // Les API préfixées peuvent ne renvoyer aucune promesse.
+        enCours = false;
+        synchroniser();
+      }
+    } catch { enCours = false; synchroniser(); signaler(); }
   }
-
-  reprise.onclick = activer;
-  retour.onclick = () => {
-    if (!annulable) { location.reload(); return; }
-    attente = null;
-    masquer();
-  };
-  document.addEventListener('fullscreenchange', synchroniser);
-  document.addEventListener('webkitfullscreenchange', synchroniser);
-  document.addEventListener('webkitfullscreenerror', refus);
-  plein.addEventListener?.('change', synchroniser);
-  window.addEventListener('pageshow', ev => { if (ev.persisted) synchroniser(); });
+  function lier(b) {
+    if (!b || boutons.has(b)) return;
+    boutons.add(b);
+    b.addEventListener('click', basculer);
+    synchroniser();
+  }
+  for (const event of ['fullscreenchange', 'webkitfullscreenchange']) {
+    document.addEventListener(event, synchroniser);
+  }
+  for (const event of ['fullscreenerror', 'webkitfullscreenerror']) {
+    document.addEventListener(event, () => { enCours = false; synchroniser(); });
+  }
+  for (const mq of [autonome, plein]) {
+    if (mq.addEventListener) mq.addEventListener('change', synchroniser);
+    else mq.addListener?.(synchroniser);
+  }
+  window.addEventListener('pageshow', synchroniser);
+  lier(document.getElementById('immersive-toggle'));
   DS.pleinEcran = {
-    jouer(entrer, geste = true) {
-      if (attente || enJeu) return;
-      attente = entrer;
-      annulable = geste;
-      if (geste) activer();
-      else synchroniser();
+    lier,
+    jouer(entrer) {
+      // Contrat de démarrage conservé : aucune demande implicite ni relance.
+      if (entre) return;
+      entre = true;
+      synchroniser();
+      entrer();
     }
   };
 })(window.DS);
