@@ -5,6 +5,7 @@
   const $ = id => document.getElementById(id);
   const fmt = (n, d) => DS.fmt(n, d);
   const RES = DS.RES;
+  const { art, bindProfile } = DS.arche;
   const modById = id => DS.MODULES.find(m => m.id === id);
 
   // ------------------------------------------------------------------ fabrique d'éléments
@@ -170,19 +171,38 @@
       default: return false;
     }
   }
+  function showMenu(open) {
+    $('more-nav').hidden = !open;
+    $('game-content').inert = open;
+    $('mobile-nav').querySelector('.menu-toggle')?.setAttribute('aria-expanded', String(open));
+  }
   function buildNav() {
     const s = ui.s;
     BIND.nav.clear();
     const B = mk(BIND.nav);
     const tabs = DS.tabs(s);
-    const primary = ['ship', 'modules', 'research', 'crew'];
+    const primary = ['ship', 'modules', 'journal'];
     const more = $('more-nav');
-    more.replaceChildren(); more.hidden = true;
+    const opened = !more.hidden;
     for (const navEl of [$('nav'), $('mobile-nav'), more]) {
       navEl.replaceChildren();
-      for (const t of tabs.filter(t => navEl.id === 'nav' || (navEl.id === 'mobile-nav' ? primary.includes(t.id) : !primary.includes(t.id)))) {
+      const menu = navEl === more;
+      if (menu) more.append(h('h2', null, art('menu'), h('span', null, 'Menu')));
+      const entries = menu ? DS.TABS.filter(t => !primary.includes(t.id)) :
+        tabs.filter(t => navEl.id === 'nav' || primary.includes(t.id));
+      for (const t of entries) {
         const dot = h('i', { class: 'dot', hidden: true }), nw = h('span', { class: 'new', hidden: true }, 'NOUVEAU');
         const b = h('button', { class: 'nav-btn', type: 'button', onclick: () => ui.go(t.id) }, img(t.icon), h('span', null, t.label), dot, nw);
+        if (menu) {
+          b.prepend(art('menu-' + t.id));
+          if (!tabs.includes(t)) {
+            b.disabled = true;
+            b.append(img('lock', 'lock-mark'));
+            b.setAttribute('aria-label', t.label + ' · Verrouillé');
+            navEl.append(b);
+            continue;
+          }
+        }
         B.cls(b, 'active', () => ui.tab === t.id);
         B.attr(b, 'aria-current', () => (ui.tab === t.id ? 'page' : 'false'));
         B.hide(dot, () => ui.tab === t.id || ui.newTabs.has(t.id) || !tabDot(s, t.id));
@@ -190,10 +210,11 @@
         navEl.append(b);
       }
     }
-    const toggle = h('button', {class:'nav-btn menu-toggle', type:'button', 'aria-controls':'more-nav', 'aria-expanded':'false', onclick: () => { more.hidden = !more.hidden; toggle.setAttribute('aria-expanded', String(!more.hidden)); }}, img('gear'), h('span', null, 'Menu'));
+    const toggle = h('button', {class:'nav-btn menu-toggle', type:'button', 'aria-controls':'more-nav', 'aria-expanded':'false', onclick: () => showMenu(more.hidden)}, img('gear'), h('span', null, 'Menu'));
     B.cls(toggle, 'active', () => !primary.includes(ui.tab));
     B.cls(toggle, 'pending', () => tabs.some(t => !primary.includes(t.id) && (ui.newTabs.has(t.id) || tabDot(s,t.id))));
     $('mobile-nav').append(toggle);
+    showMenu(opened);
     ui.navSig = tabs.map(t => t.id).join();
   }
 
@@ -353,7 +374,9 @@
   const VIEWS = {};
   function viewHead(el, id, extra) {
     const t = DS.TABS.find(x => x.id === id);
-    el.append(h('div', { class: 'view-head' }, h('div', null, h('h2', null, t.title), h('p', null, t.sub)), extra || null));
+    const title = h('h2', {title:t.sub}, ['journal','signal'].includes(id) ? t.title : t.label);
+    el.append(h('div', { class: 'view-head' }, art(id, 'room-art'), title));
+    if (extra) el.append(extra);
   }
   const panel = (icon, title, body, cls, extra) => h('section', { class: 'frame' + (cls ? ' ' + cls : '') },
     h('header', { class: 'panel-h' }, img(icon), h('span', { class: 'grow' }, title), extra || null), body);
@@ -410,7 +433,10 @@
     const sector = h('strong'), day = h('span');
     B.text(sector, () => DS.sector(s.sector).name);
     B.text(day, () => 'Jour ' + (1 + Math.floor(s.run.time / 60)));
-    wrap.append(h('div', { class: 'flight-line' }, img('radar'), sector, day));
+    wrap.append(h('button', { type:'button', class: 'flight-line', onclick: () => {
+      if (s.flags.nav) ui.go('nav');
+      else ui.modal({title:DS.sector(s.sector).name, icon:'planet', body:h('p',null,DS.sector(s.sector).desc),actions:[{label:'Fermer'}]});
+    } }, sector, day));
     B.cls(el, 'still', () => s.settings.motion === false);
     ui.floats = h('div', { class: 'floats' });
     wrap.append(ui.floats);
@@ -421,12 +447,16 @@
     el.append(wrap);
     // Prochaine amélioration : un seul module à viser, avec son coût (affichage seulement, aucun achat ici).
     const goalName = h('b'), goalCost = h('span', { class: 'costs' });
-    const goal = h('button', { class: 'next-goal', type: 'button', onclick: () => ui.go('modules') }, img('wrench'), h('span', { class: 'ng-l' }, 'Prochain module'), goalName, goalCost);
+    const goal = h('button', { class: 'next-goal', type: 'button', onclick: () => { ui.targetModule = nextMod()?.m.id; ui.go('modules'); } }, h('span', { class:'goal-thumb' }), h('span', {class:'goal-copy'}, h('span', { class: 'ng-l' }, 'Construction'), goalName), goalCost);
     const nextMod = () => {
       const open = DS.MODULES.filter(m => DS.modUnlocked(s, m) && m.id !== 'cryo');
       if (!open.length) return null;
       return open.map(m => ({ m, cost: DS.modCost(s, m, 1) })).sort((a, b) => Object.values(a.cost).reduce((x, y) => x + y, 0) - Object.values(b.cost).reduce((x, y) => x + y, 0))[0];
     };
+    B.region(goal.firstChild, () => nextMod()?.m.id, box => {
+      const m = nextMod()?.m;
+      if (m) box.append(['solar','drone','collector'].includes(m.id) ? art(m.id) : h('img', {src:DS.roomURL(m.room), alt:''}));
+    });
     B.text(goalName, () => (nextMod() || { m: { name: '' } }).m.name);
     B.html(goalCost, () => { const n = nextMod(); return n ? costHTML(s, n.cost) : ''; });
     B.hide(goal, () => !nextMod());
@@ -446,9 +476,10 @@
     for (const a of ACTIONS) {
       const sub = h('small'), cd = h('i', { class: 'cd' });
       const btn = h('button', { class: 'act' + (a.main ? ' main' : ''), type: 'button', 'aria-label': a.name, onclick: () => ui.doAction(a.id) },
-        a.main ? h('span', { class: 'reactor', 'aria-hidden': 'true' }, h('i')) : img(a.icon),
-        h('span', { class: 'a-txt' }, h('b', null, ({scan:'Scanner',drill:'Forer',repair:'Réparer',vital:'Synthèse'}[a.id] || a.name)), sub), a.main ? img(a.icon) : null,
+        a.main ? h('span', { class: 'reactor', 'aria-hidden': 'true' }, art('core'), h('i')) : art(a.id, 'act-icon'),
+        h('span', { class: 'a-txt' }, h('b', null, ({scan:'Scanner',drill:'Forer',repair:'Réparer',vital:'Synthèse',salvage:'Récupérer'}[a.id] || a.name)), sub),
         h('kbd', null, a.key), a.cd ? cd : null);
+      btn.dataset.action = a.id;
       B.text(sub, () => a.sub(s));
       // Le nom accessible annonce aussi le coût, le gain ou la recharge affichés sous le libellé.
       B.attr(btn, 'aria-label', () => a.name + ' — ' + a.sub(s));
@@ -473,19 +504,24 @@
     const grid = h('div', { class: 'grid quick' });
     B.region(grid, () => recommend(s).join(), (g, RB) => { for (const id of recommend(s)) g.append(quickCard(s, modById(id), RB)); });
     const quick = h('button', {class:'btn',type:'button',onclick:() => ui.modal({title:'Modules disponibles',icon:'wrench',body:grid,actions:[{label:'Tous les modules',fn:()=>ui.go('modules')},{label:'Fermer'}]})}, 'Construction');
-    const statusButton = h('button', {class:'btn',type:'button',onclick:()=>{
+    const openStatus = () => {
       const right=$('right');
       const body=h('div',{class:'cockpit-details'});
       while(right.firstChild) body.append(right.firstChild);
       ui.modal({title:'État et objectifs',icon:'heart',body,actions:[{label:'Fermer'}],onClose:()=>{while(body.firstChild) right.append(body.firstChild);}});
-    }}, 'État de bord');
-    const vitals=h('div',{class:'cockpit-vitals'});
+    };
+    const vitals=h('button',{type:'button',class:'cockpit-vitals',title:'État et objectifs',onclick:openStatus});
     for (const [label,icon,value] of [['Coque','hull',()=>s.hull],['O₂','oxygen',()=>s.res.oxygen/DS.c(s).caps.oxygen*100],['Vivres','food',()=>s.res.food/DS.c(s).caps.food*100],['Énergie','energy',()=>s.res.energy/DS.c(s).caps.energy*100]]) {
       const text=h('span',{class:'num'}); B.text(text,()=>Math.floor(value())+' %');
       vitals.append(h('div',{class:'cockpit-vital'},img(icon),h('span',null,label),text,B.bar(()=>value()/100,RES[icon]?.color || '#68c5cb',true)));
     }
     // Les commandes restent au bas du pont, après les raccourcis.
-    el.append(vitals,h('div',{class:'cockpit-context'},statusButton,quick,briefing),acts);
+    quick.setAttribute('aria-label','Modules rapides');
+    quick.replaceChildren(img('wrench'));
+    briefing.setAttribute('aria-label','Briefing');
+    briefing.replaceChildren(img('journal'));
+    wrap.append(h('div',{class:'cockpit-context'},quick,briefing));
+    el.append(vitals,acts);
   };
 
   function quickCard(s, m, B) {
@@ -513,9 +549,31 @@
     const prev = h('button', {class:'btn dark',type:'button','aria-label':'Page précédente',onclick:()=>{page=Math.max(0,page-per);B.b.run();}}, '‹');
     const next = h('button', {class:'btn dark',type:'button','aria-label':'Page suivante',onclick:()=>{page=Math.min(Math.max(0,items().length-1),page+per);B.b.run();}}, '›');
     const pager = h('div',{class:'catalogue-pager'},prev,count,next);
-    grid.classList.add('catalogue-page');
     B.on(()=>{page=Math.max(0,Math.min(page,items().length-1));});
-    B.region(grid,()=>signature()+'|'+page+'|'+per,(g,RB)=>{render(g,RB,items().slice(page,page+per)); requestAnimationFrame(()=>fit());});
+    const carousel = !grid.classList.contains('catalogue-roles');
+    if (carousel) {
+      // Une fiche détaillée et trois raccourcis sous le pouce.
+      if (ui.tab === 'modules' && ui.targetModule) {
+        page = Math.max(0, items().findIndex(m => m.id === ui.targetModule));
+        ui.targetModule = null;
+      }
+      const rail = h('div', {class:'thumbnails'});
+      pager.classList.add('carousel');
+      count.classList.add('sr-only');
+      pager.insertBefore(rail, next);
+      B.region(rail, () => signature() + '|' + page, row => {
+        const all = items(), start = Math.max(0, Math.min(page - 1, all.length - 3));
+        all.slice(start, start + 3).forEach((item, i) => {
+          const index = start + i;
+          const picture = ['solar','drone','collector','gloves','wrecks','beacon','cloud'].includes(item.id)
+            ? art(item.id) : item.room ? h('img', {src:DS.roomURL(item.room), alt:''}) : img(item.icon);
+          row.append(h('button', {class:'btn', type:'button', 'aria-label':item.name, title:item.name,
+            'aria-pressed':String(index === page), onclick:() => {page = index; B.b.run();}}, picture));
+        });
+      });
+    }
+    grid.classList.add('catalogue-page');
+    B.region(grid,()=>signature()+'|'+page+'|'+per,(g,RB)=>{render(g,RB,items().slice(page,page+per)); if (!carousel) requestAnimationFrame(()=>fit());});
     // Après le rendu : réduire si ça déborde, agrandir s’il reste de la place pour une carte de plus.
     const fit = () => {
       const kids = grid.children, n = kids.length, avail = grid.clientHeight;
@@ -532,7 +590,7 @@
       return (a===b ? a : a+'–'+b)+' / '+t;
     });
     B.dis(prev,()=>page===0); B.dis(next,()=>page+per>=items().length);
-    B.hide(pager,()=>!items().length); // liste vide : pas de « 0 / 0 » ni de flèches inutiles
+    B.hide(pager,()=>!items().length || (page === 0 && per >= items().length)); // liste vide : pas de « 0 / 0 » ni de flèches inutiles
     el.append(grid,pager);
   }
 
@@ -693,6 +751,8 @@
       if (cap.food > c().caps.food || cap.oxygen > c().caps.oxygen) return 'Vos réserves sont trop petites pour ce réveil : agrandissez-les avec des serres, des condenseurs ou les cellules à graphène.';
       return 'Chaque dormeur réveillé consomme de l’oxygène et des vivres, mais peut occuper un poste.';
     });
+    const roleEffect = h('p');
+    B.text(roleEffect, () => '+' + Math.round(c().E.roleBonus * c().E.roleMult * 100) + ' % de production par membre affecté.');
     const crewRow = h('div', { class: 'crew-row' });
     B.region(crewRow, () => s.crew.total + ':' + DS.assigned(s), r => {
       for (let i = 0; i < s.crew.total; i++) r.append(img('crew', i < DS.assigned(s) ? '' : 'idle'));
@@ -705,20 +765,19 @@
     const roles = h('div', { class: 'roles catalogue-roles' });
     catalogue(el,B,roles,()=>DS.ROLES,()=>DS.ROLES.map(ro=>ro.id).join(),(g,RB,shown)=>{
     for (const ro of shown) {
-      const n = h('b', { class: 'num' }), bonus = h('span', { class: 'pill green' }), per = h('p', { class: 'desc' });
+      const n = h('b', { class: 'num' }), bonus = h('span', { class: 'pill green' });
       const minus = h('button', { class: 'btn small dark', type: 'button', 'aria-label': 'Retirer un ' + ro.one.toLowerCase(), onclick: act(() => DS.assign(s, ro.id, -1)) }, '−');
       const plus = h('button', { class: 'btn small', type: 'button', 'aria-label': 'Affecter un ' + ro.one.toLowerCase(), onclick: act(() => DS.assign(s, ro.id, 1)) }, '+');
       RB.text(n, () => s.crew.roles[ro.id] || 0);
-      RB.text(per, () => '+' + Math.round(c().E.roleBonus * c().E.roleMult * 100) + ' % de production (' + ro.text + ') par membre affecté.');
-      RB.text(bonus, () => 'Bonus actuel ×' + fmt(1 + c().E.roleBonus * c().E.roleMult * (s.crew.roles[ro.id] || 0)));
+      RB.text(bonus, () => 'Bonus ×' + fmt(1 + c().E.roleBonus * c().E.roleMult * (s.crew.roles[ro.id] || 0)));
       RB.dis(minus, () => !(s.crew.roles[ro.id] > 0));
       RB.dis(plus, () => s.crew.total - DS.assigned(s) <= 0);
       g.append(h('article', { class: 'card frame' },
-        h('div', { class: 'c-head' }, img(ro.icon), h('div', { class: 'grow' }, h('h3', null, ro.name), per)),
-        bonus, h('div', { class: 'foot' }, h('div', { class: 'stepper' }, minus, n, plus))));
+        h('div', { class: 'c-head' }, art(ro.id,'crew-face'), h('div', { class: 'grow' }, h('h3', null, ro.name), bonus)),
+        h('div', { class: 'foot' }, h('div', { class: 'stepper' }, minus, n, plus))));
     }
     });
-    el.append(detailButton('Détails équipage','État de l’équipage','crew',h('div',{class:'detail-stack'},crewRow,reason,h('p',{class:'stat'},img('anomaly'),'Si l’oxygène ou les vivres viennent à manquer, la production chute de 65 % et un membre d’équipage meurt toutes les 45 secondes.'))));
+    el.append(detailButton('Détails équipage','État de l’équipage','crew',h('div',{class:'detail-stack'},crewRow,reason,roleEffect,DS.ROLES.map(ro => h('p',null,ro.name + ' · ' + ro.text)),h('p',{class:'stat'},img('anomaly'),'Si l’oxygène ou les vivres viennent à manquer, la production chute de 65 % et un membre d’équipage meurt toutes les 45 secondes.'))));
   };
 
   // ---------- Expéditions
@@ -741,7 +800,9 @@
           RB.bar(() => 1 - e.remaining / e.total, '#46d8ff')), t));
       }
     });
-    el.append(active);
+    const missions = detailButton('Sondes en vol', 'Sondes en vol', 'planet', active);
+    B.hide(missions, () => !s.exps.length);
+    el.append(missions);
     const grid = h('div', { class: 'grid' });
     el.append(h('h3', { class: 'section-title' }, img('radar'), 'Destinations'));
     catalogue(el,B,grid,()=>DS.EXPEDITIONS,() => DS.EXPEDITIONS.map(x => DS.expUnlocked(s, x) ? 1 : 0).join(''), (g, RB, shown) => {
@@ -848,6 +909,12 @@
   VIEWS.specimen = function (el, B) {
     const s = ui.s;
     viewHead(el, 'specimen');
+    let larva;
+    B.on(() => {
+      const current = DS.specStage(s.specimen.level).name === 'Larve';
+      if (current !== larva) el.querySelector('.room-art').replaceWith(art(current ? 'specimen' : 'menu-specimen', 'room-art'));
+      larva = current;
+    });
     const cv = h('canvas', { class: 'tank', width: '128', height: '128', role: 'img', 'aria-label': 'Le Spécimen dans sa cuve' });
     ui.specCanvas = cv;
     const stage = h('h3'), lvl = h('span', { class: 'lvl num' }), xp = h('span', { class: 'stat' }), bonus = h('b');
@@ -863,6 +930,14 @@
       h('p', { class: 'stat' }, 'Bonus sur le métal, les données et les alliages : ', bonus), next,
       h('p', { class: 'stat' }, 'Le Spécimen survit aux sauts, mais pas à l’émission du Signal.'))));
     const feed = h('div', { class: 'panel-b' });
+    const types = h('div', {class:'food-types', role:'group', 'aria-label':'Ressource à donner'});
+    feed.append(types);
+    const choose = index => {
+      [...types.children].forEach((btn, i) => {
+        btn.setAttribute('aria-pressed', String(i === index));
+        feed.children[i+1].hidden = i !== index;
+      });
+    };
     for (const f of DS.SPEC_FEED) {
       const avail = h('span', { class: 'stat' });
       B.text(avail, () => 'Disponible : ' + fmt(DS.feedAvail(s, f.res)) + ' • ' + fmt(f.w) + ' XP par unité' + (f.res === 'food' ? ' (la moitié des réserves est gardée pour l’équipage)' : ''));
@@ -872,8 +947,11 @@
         B.dis(b, () => DS.feedAvail(s, f.res) <= 0);
         btns.append(b);
       }
+      const idx = types.childElementCount;
+      types.append(h('button',{type:'button',class:'btn', 'aria-label':RES[f.res].name,onclick:()=>choose(idx)},img(RES[f.res].icon)));
       feed.append(h('div', { class: 'feed-row' }, img(RES[f.res].icon), h('div', null, h('b', null, 'Nourrir avec : ' + RES[f.res].name.toLowerCase()), avail), btns));
     }
+    choose(0);
     const stages = h('div', { class: 'panel-b stage-list' });
     for (const st of DS.SPEC_STAGES) {
       const row = h('div', { class: 'stage' }, h('b', null, 'Niv. ' + st.lvl), h('span', null, h('b', null, st.name), st.perk ? ' — ' + st.perk : ''));
@@ -946,7 +1024,7 @@
           const b = h('button', { class: 'btn orange', type: 'button', onclick: act(() => DS.buildAntenna(s)) }, 'Construire');
           RB.dis(b, () => !DS.has(s, st.cost));
           row.append(b);
-        } else row.append(h('span'));
+        }
         a.append(row);
       });
     });
@@ -956,7 +1034,7 @@
     const emit = h('button', { class: 'btn orange big wide', type: 'button', onclick: () => ui.confirmEmit() }, img('fragment'), 'Émettre le Signal');
     B.dis(emit, () => DS.fragGain(s) < 1);
     const emitBox = h('div', { class: 'panel-b', style: 'display:grid;gap:12px' }, h('dl', { class: 'kv' }, h('dt', null, 'Échos gagnés pendant ce voyage'), earned, h('dt', null, 'Fragments à l’émission'), gain), emit);
-    el.append(h('div',{class:'signal-core'},panel('antenna','Antenne de transmission',ant,'hot'),panel('fragment','Émission',emitBox)));
+    el.append(h('div',{class:'signal-core'},panel('antenna','Antenne de transmission',ant,'hot')));
     const frag = h('span', { class: 'num' });
     B.text(frag, () => fmt(s.signal.fragments));
     const upgradeHead=h('h3',{class:'section-title'},img('fragment'),'Améliorations du Signal — ',frag,' fragments');
@@ -971,7 +1049,7 @@
       B.dis(btn, () => maxed() || s.signal.fragments < DS.signalCost(s, u));
       grid.append(h('article', { class: 'card frame' + (u.final ? ' hot' : '') }, h('div', { class: 'c-head' }, img(u.icon), h('div', { class: 'grow' }, h('h3', null, u.name), h('p', { class: 'desc' }, u.text)), lvl), h('div', { class: 'foot' }, cost, btn)));
     }
-    el.append(h('div',{class:'screen-detail-actions'},detailButton('Fragments','Améliorations du Signal','fragment',h('div',{class:'detail-stack'},upgradeHead,grid)),detailButton('Mission','Le Dernier Signal','antenna',signalRules)));
+    el.append(h('div',{class:'screen-detail-actions signal-actions'},detailButton('Émission','Émission du Signal','fragment',emitBox),detailButton('Fragments','Améliorations du Signal','fragment',h('div',{class:'detail-stack'},upgradeHead,grid)),detailButton('Mission','Le Dernier Signal','antenna',signalRules)));
   };
 
   // ---------- Journal
@@ -979,7 +1057,11 @@
     const s = ui.s;
     viewHead(el, 'journal');
     const log = h('div', { class: 'log full' });
-    B.region(log, () => (s.log[0] ? s.log[0].t + ':' + s.log.length : ''), l => { for (const e of s.log) l.append(logLine(e)); });
+    const archive = h('div', { class: 'log full' });
+    B.region(log, () => (s.log[0] ? s.log[0].t + ':' + s.log.length : ''), l => {
+      for (const e of s.log.slice(0, 3)) l.append(logLine(e));
+      archive.replaceChildren(...s.log.map(logLine));
+    });
     const kv = h('dl', { class: 'kv' });
     const stat = (label, fn) => { const d = h('dd', { class: 'num' }); B.text(d, fn); kv.append(h('dt', null, label), d); };
     stat('Temps de survie', () => DS.fmtTime(s.stats.time));
@@ -993,7 +1075,8 @@
     stat('Brèches dans la coque', () => fmt(s.stats.breaches));
     stat('Membres d’équipage perdus', () => fmt(s.stats.crewLost));
     stat('Émissions du Signal', () => fmt(s.signal.emissions));
-    el.append(panel('journal','Transmissions',h('div',{class:'panel-b'},log),'journal-panel'),detailButton('Statistiques','Statistiques de survie','star',kv));
+    el.append(panel('journal','Transmissions',h('div',{class:'panel-b'},log),'journal-panel'),
+      h('div',{class:'screen-detail-actions'}, detailButton('Historique','Toutes les transmissions','journal',archive), detailButton('Statistiques','Statistiques de survie','star',kv)));
   };
 
   // ---------- Options
@@ -1103,7 +1186,7 @@
     const left = Math.max(0, ev.expires - s.stats.time);
     ui.modal({
       tag: ev.tag, title: ev.title, icon: ev.icon,
-      body: h('div', null, h('p', null, ev.desc), h('p', { class: 'stat', style: 'margin-top:8px' }, img('clock'), 'Le signal se perdra dans ' + DS.fmtTime(left) + '.')),
+      body: h('div', null, art(ev.id === 'cargo' ? 'cargo' : 'journal','transmission-art'), h('p', null, ev.desc), h('p', { class: 'stat', style: 'margin-top:8px' }, img('clock'), 'Le signal se perdra dans ' + DS.fmtTime(left) + '.')),
       actions: ev.choices.map((ch, i) => ({ choice: true, label: ch.label, fx: fxHTML(ch.fx, ch.risk), disabled: !DS.canFx(s, ch.fx), sub: DS.canFx(s, ch.fx) ? '' : 'Ressources insuffisantes', fn: () => DS.resolveEvent(s, i) }))
         .concat([{ label: 'Ignorer la transmission', cls: 'dark', fn: () => DS.dismissEvent(s) }])
     });
@@ -1177,8 +1260,7 @@
     ui.viewSig = null;
     ui.render(true);
     $('game-content').scrollTop = 0;
-    $('more-nav').hidden = true;
-    $('mobile-nav').querySelector('.menu-toggle')?.setAttribute('aria-expanded','false');
+    showMenu(false);
   };
   ui.cloudText = () => ({ local: 'Sauvegarde locale dans ce navigateur.', sync: 'Synchronisation avec votre compte…', ok: 'Sauvegarde aussi enregistrée sur votre compte.', off: 'Sauvegarde du compte indisponible : sauvegarde locale uniquement.', readonly: 'Accès en lecture seule : sauvegarde locale uniquement.' }[ui.cloud] || '');
 
@@ -1214,6 +1296,7 @@
     ui.s = s;
     DS.settings.notation = s.settings.notation;
     if (ui.scene) ui.scene.setState(s);
+    bindProfile($('identity'));
     buildNav(); buildTop(); buildRight();
     ui.viewSig = null;
     ui.render(true);
@@ -1314,13 +1397,14 @@
 
   // ------------------------------------------------------------------ clavier
   document.addEventListener('keydown', ev => {
-    if (ev.key === 'Escape' && !$('more-nav').hidden) { $('more-nav').hidden = true; const toggle = $('mobile-nav').querySelector('.menu-toggle'); if (toggle) { toggle.setAttribute('aria-expanded','false'); toggle.focus(); } return; }
+    if (!ui.modalState && ev.key === 'Escape' && !$('more-nav').hidden) { showMenu(false); const toggle = $('mobile-nav').querySelector('.menu-toggle'); if (toggle) { toggle.setAttribute('aria-expanded','false'); toggle.focus(); } return; }
     if (ui.modalState) {
       if (ev.key === 'Escape' && ui.modalState.dismiss) { ev.preventDefault(); ui.closeModal(); }
       return;
     }
     const tag = (ev.target && ev.target.tagName) || '';
     if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || ev.ctrlKey || ev.metaKey || ev.altKey) return;
+    if (!$('more-nav').hidden) return;
     const map = { ' ': 'salvage', '1': 'salvage', '2': 'drill', '3': 'scan', '4': 'repair', '5': 'vital' };
     if (map[ev.key]) {
       ev.preventDefault();
@@ -1334,15 +1418,13 @@
   document.addEventListener('pointerdown', ev => {
     const more = $('more-nav');
     if (more.hidden || more.contains(ev.target) || ev.target.closest('.menu-toggle')) return;
-    more.hidden = true;
-    const toggle = $('mobile-nav').querySelector('.menu-toggle');
-    if (toggle) toggle.setAttribute('aria-expanded', 'false');
+    showMenu(false);
   });
   // Pagination des catalogues : flèches du clavier et balayage horizontal.
   function flipPage(dir) {
     const pager = document.querySelector('#main .catalogue-pager');
     if (!pager) return false;
-    const b = pager.querySelectorAll('button')[dir < 0 ? 0 : 1];
+    const b = dir < 0 ? pager.firstElementChild : pager.lastElementChild;
     if (b && !b.disabled) b.click();
     return true;
   }

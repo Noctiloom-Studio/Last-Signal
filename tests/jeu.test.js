@@ -305,3 +305,25 @@ test('console : cadres à coins coupés, ressources en jauges tactiles, vaisseau
   assert.ok(/\[1, 10, 100, 'max'\]/.test(ui), 'sélecteur ×100 absent');
   assert.ok(/prefers-reduced-motion:reduce\) \{ \.game-shell \.scene-hint \{ animation:none/.test(bloc), 'mouvement réduit non respecté pour l’indice');
 });
+
+test('ARCHE-09 : chaque salle, raccourci et poste possède une illustration locale', () => {
+  const DS = chargerMoteur();
+  const document = { createElement: () => ({
+    style: {}, setAttribute() {}, append(enfant) { this.enfant = enfant; }
+  }) };
+  vm.runInNewContext(lire('js', 'arche.js'), { window: { DS }, document });
+  const noms = ['core', 'scan', 'drill', 'repair', 'vital', 'menu', 'cargo',
+    'solar', 'drone', 'collector', 'gloves', 'wrecks', 'beacon', 'cloud'];
+  for (const { id } of DS.TABS) {
+    if (id !== 'ship') noms.push(id);
+    if (!['ship', 'modules', 'journal'].includes(id)) noms.push('menu-' + id);
+  }
+  for (const role of DS.ROLES) noms.push(role.id);
+  for (const nom of noms) {
+    const { backgroundImage, backgroundPosition } = DS.arche.art(nom).enfant.style;
+    const chemin = backgroundImage.match(/^url\("(.+)"\)$/)[1];
+    assert.ok(existe(chemin), nom + ' : ' + chemin);
+    assert.doesNotMatch(backgroundPosition, /NaN|Infinity/, nom);
+  }
+  assert.ok(existe('assets', 'arche', 'pilotes.webp'));
+});
