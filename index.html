@@ -6,12 +6,20 @@
 <title>Last Signal</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="description" content="Last Signal : un jeu incrémental de survie spatiale en français. Récupérez des débris, maintenez l'équipage en vie et envoyez le dernier signal vers la Terre.">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
 <meta name="theme-color" content="#050914">
+<link rel="preload" as="image" href="assets/title/reborn.webp" fetchpriority="high">
+<link rel="preload" as="image" href="assets/arche/icones.webp">
+<link rel="preload" as="image" href="assets/arche/pont.webp">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&family=Tektur:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&family=Tektur:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="assets/arche/interface.css">
 </head>
 <body>
 <div class="game-shell" id="game-shell">
@@ -26,7 +34,7 @@
   </aside>
 
   <header class="top">
-    <div class="mobile-logo" aria-hidden="true">LAST SIGNAL</div>
+    <button type="button" id="identity"><span></span><span class="callsign"><b>Nova</b><small>CDT · ARCHE-09</small></span><span aria-hidden="true">✎</span></button>
     <div class="res-bar" id="res-bar" aria-label="Ressources"></div>
     <div class="top-tools">
       <button class="tool-btn frame" id="mail-btn" type="button" aria-label="Transmissions"><span class="badge" hidden></span></button>
@@ -35,6 +43,7 @@
     </div>
   </header>
 
+  <nav class="more-nav frame" id="more-nav" aria-label="Autres systèmes de bord" hidden></nav>
   <div class="game-content" id="game-content">
   <main class="main" id="main"></main>
   <aside class="right" id="right" aria-label="État du vaisseau"></aside>
@@ -42,7 +51,6 @@
 </div>
 
 <nav class="mobile-nav" id="mobile-nav" aria-label="Sections du jeu"></nav>
-<nav class="more-nav frame" id="more-nav" aria-label="Autres systèmes de bord" hidden></nav>
 <div class="toasts" id="toasts" aria-live="polite"></div>
 <div class="modal-wrap" id="modal" hidden>
   <div class="modal frame hot" role="dialog" aria-modal="true" aria-labelledby="modal-title" id="modal-box"></div>
@@ -50,14 +58,28 @@
 
 </div>
 
+<div id="plein-ecran" role="dialog" aria-modal="true" aria-labelledby="titre-ecran" aria-describedby="info-ecran" hidden>
+  <div class="frame hot">
+    <h2 id="titre-ecran">Plein écran requis</h2>
+    <p id="info-ecran"></p>
+    <button type="button" class="btn">Activer le plein écran</button>
+    <a class="btn" target="_blank" rel="noopener" hidden>Ouvrir dans un onglet</a>
+    <button type="button" class="btn dark retour">Annuler</button>
+  </div>
+</div>
+
 <script src="js/data.js"></script>
 <script src="js/engine.js"></script>
 <script src="js/pixelforge.js"></script>
 <script src="js/sprites.js"></script>
+<script src="js/coque.js"></script>
 <script src="js/ship.js"></script>
+<script src="js/equipage.js"></script>
 <script src="js/scene.js"></script>
+<script src="js/arche.js"></script>
 <script src="js/ui.js"></script>
 <script src="js/titre.js"></script>
+<script src="js/plein-ecran.js"></script>
 <script src="js/main.js"></script>
 <script src="noctiloom-pwa.js" defer></script>
 </body>

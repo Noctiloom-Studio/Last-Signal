@@ -372,6 +372,28 @@
   // ------------------------------------------------------------------ rendu et cache
   // Les dessins procéduraux restent le repli tant que l'atlas PNG n'est pas chargé.
   const cache = {};
+  // Les 36 objets de la planche partagent le même ordre que le jeu d’origine.
+  // Normaliser leur marge une fois au décodage, sans travail dans la boucle de rendu.
+  function preparerIcones(image) {
+    const feuille = document.createElement('canvas');
+    feuille.width = feuille.height = 384;
+    const ctx = feuille.getContext('2d');
+    ctx.imageSmoothingQuality = 'high';
+    const xs = [4, 105, 197, 289, 381, 477, 574];
+    const ys = [3, 98, 194, 286, 380, 471, 564];
+    for (let j = 0; j < 6; j++) for (let i = 0; i < 6; i++) {
+      ctx.drawImage(image, xs[i], ys[j], xs[i+1]-xs[i], ys[j+1]-ys[j], i*64, j*64, 64, 64);
+    }
+    const pixels = ctx.getImageData(0, 0, 384, 384);
+    const data = pixels.data;
+    // Le noir de détourage est transparent. Conserver les couleurs sombres des ombres.
+    for (let i = 0; i < data.length; i += 4) {
+      const intensite = Math.max(data[i], data[i+1], data[i+2]);
+      data[i+3] = (intensite - 14) * 12;
+    }
+    ctx.putImageData(pixels, 0, 0);
+    return feuille;
+  }
   const atlasNames = 'alloy anomaly antenna check clock cloud crew cryo data debris echo energy flask food fragment gear heart hull ice journal lock mail map metal oxygen pickaxe planet play radar scan ship specimen star target tools wrench'.split(' ');
   const atlasCoords = {};
   atlasNames.forEach((name, i) => { atlasCoords[name] = [i % 6, Math.floor(i / 6)]; });
@@ -381,11 +403,12 @@
   function spriteRender(name) {
     if (atlasReady && atlasCoords[name]) {
       const canvas = document.createElement('canvas');
-      canvas.width = canvas.height = 34;
+      const taille = (atlas.naturalWidth || atlas.width) / 6;
+      canvas.width = canvas.height = taille;
       const ctx = canvas.getContext('2d');
       ctx.imageSmoothingEnabled = false;
       const [col, row] = atlasCoords[name];
-      ctx.drawImage(atlas, col * 32, row * 32, 32, 32, 1, 1, 32, 32);
+      ctx.drawImage(atlas, col * taille, row * taille, taille, taille, 0, 0, taille, taille);
       return canvas;
     }
     const F = new DS.Forge(32, 32);
@@ -428,31 +451,27 @@
   if (typeof Image !== 'undefined' && typeof document !== 'undefined') {
     const cheminScript = document.currentScript && document.currentScript.src;
     const cheminAtlas = cheminScript
-      ? new URL('../assets/icons.png', cheminScript).href
-      : 'assets/icons.png';
+      ? new URL('../assets/arche/icones.webp', cheminScript).href
+      : 'assets/arche/icones.webp';
 
     function chargerAtlas(src, secours) {
       const image = new Image();
       image.onload = function () {
-        if (image.naturalWidth !== 192 || image.naturalHeight !== 192) {
+        if (image.naturalWidth !== (secours ? 576 : 192) || image.naturalHeight !== image.naturalWidth) {
           if (secours) chargerAtlas(atlasSecours, false);
           return;
         }
         // Vérifier que le canvas reste exportable avant de remplacer les icônes.
         try {
-          const test = document.createElement('canvas');
-          test.width = test.height = 1;
-          test.getContext('2d').drawImage(image, 0, 0);
-          test.toDataURL();
+          atlas = secours ? preparerIcones(image) : image;
         } catch (e) {
           if (secours) chargerAtlas(atlasSecours, false);
           return;
         }
-        atlas = image;
         atlasReady = true;
         actualiserAtlas();
       };
-      // Si le PNG n'est pas accessible, le secours est autonome et hors ligne.
+      // Si la planche n'est pas accessible, le secours est autonome et hors ligne.
       image.onerror = function () {
         if (secours) chargerAtlas(atlasSecours, false);
       };

@@ -10,6 +10,7 @@
 
   function makeButton() {
     var b = document.createElement('button');
+    b.id = 'installer-jeu';
     b.textContent = 'Installer le jeu';
     b.setAttribute('style',
       'position:fixed;right:16px;bottom:16px;z-index:99999;padding:10px 16px;' +
@@ -29,12 +30,12 @@
     makeButton();
   });
   window.addEventListener('appinstalled', function () {
-    var b = document.querySelector('button[style*="99999"]'); if (b) b.remove();
+    var b = document.getElementById('installer-jeu'); if (b) b.remove();
   });
 
   // iOS Safari n'a pas de prompt : on explique la marche à suivre.
   var ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
-  var standalone = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+  var standalone = window.matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches || navigator.standalone;
   if (wantsInstall && ios && !standalone) {
     alert('Pour installer : touchez le bouton Partager, puis « Sur l’écran d’accueil ».');
   }

@@ -1,0 +1,304 @@
+/* ARCHE-09. Les planches servent de banques de sprites, jamais de fond de page entière. */
+#game-shell {
+  --metal:linear-gradient(116deg,#ffffff06 20%,transparent 20% 75%,#ffffff04 75%),linear-gradient(#293342,#151c29 72%,#0a111d);
+  --edge:inset 0 2px #bde1ff57,inset 0 -3px #03070cd9,inset 0 0 0 4px #08101b;
+  --trim:polygon(9px 0,calc(100% - 9px) 0,100% 9px,100% calc(100% - 9px),calc(100% - 9px) 100%,9px 100%,0 calc(100% - 9px),0 9px);
+  background:linear-gradient(#0b1522,#030914); color:#f8f6ec;
+}
+.illustration { display:block; position:relative; overflow:hidden; container-type:size; pointer-events:none; }
+.illustration > span { position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); background-repeat:no-repeat; image-rendering:pixelated; }
+#game-shell .top { gap:3px; padding: max(3px,env(safe-area-inset-top)) 6px 0; background:linear-gradient(120deg,#172e43,#080e18 64%); }
+#identity { display:flex; flex:1; min-width:0; align-items:center; gap:9px; background:none; padding:0 6px; border:0; min-height:44px; text-align:left; color:#fff6e3; }
+.pilot { display:block; background-size:300% 100%; aspect-ratio:1; image-rendering:pixelated; clip-path:var(--trim); box-shadow:inset 0 0 0 1px #55a3ba; }
+#identity .pilot { width:clamp(42px,11cqw,56px); }
+.callsign { display:grid; min-width:0; }
+.callsign b { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font:italic 700 clamp(16px,5cqw,24px)/1.13 var(--font-px); }
+.callsign small { color:#4bfff7; font:700 11px var(--font-ui); letter-spacing:.13em; }
+#identity > :last-child { margin-left:auto; color:#a0c2d4; font-size:20px; }
+.identity-editor { display:grid; gap:12px; }
+.identity-editor > div { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; }
+.identity-editor .pilot { width:100%; }
+#game-shell .identity-editor button { padding:3px; min-width:0; }
+.identity-editor input { display:block; width:100%; background:#05111e; color:white; border:1px solid #72879c; font:700 18px var(--font-ui); padding:8px; margin-top:5px; }
+#game-shell [aria-pressed=true] { border-color:#53fff4; box-shadow:inset 0 0 0 2px #30daca; }
+#game-shell #sector-card { display:none; }
+#game-shell .tool-btn { background:var(--metal); box-shadow:var(--edge); border:1px solid #718094; }
+#game-shell .tool-btn img { width:30px; height:30px; }
+#game-shell #mail-btn.ping { animation:none; border-color:#ffbc53; }
+#game-shell #mail-btn .badge { top:2px; right:2px; display:grid; place-items:center; padding:0; z-index:1; }
+#game-shell #toasts { grid-template-columns:minmax(0,1fr); }
+#game-shell #toasts .toast { min-width:0; overflow-wrap:anywhere; text-wrap:pretty; }
+@media(prefers-reduced-motion:reduce) {
+ #game-shell #toasts .toast { animation:none; }
+}
+#game-shell #res-bar { display:flex; gap:0; background:#060d16; clip-path:var(--trim); border:1px solid #596577; box-shadow:var(--edge); padding:0 3px; }
+#game-shell #res-bar .res { flex-direction:row; min-height:42px; gap:4px; background:transparent; border:0; border-right:1px solid #3c4656; box-shadow:none; clip-path:none; padding:0 2px; }
+#game-shell #res-bar .res.low { background:#431721; }
+#game-shell .res img.px { width:clamp(18px,5.6cqw,30px); height:auto; }
+#game-shell .res .res-val { font:700 clamp(12px,3.8cqw,17px) var(--font-px); }
+#game-shell .res-cap { bottom:3px; }
+#game-shell #res-bar:has(.res:nth-child(n+6):not([hidden])) .res { flex-direction:column; gap:0; min-height:47px; }
+#game-shell #res-bar:has(.res:nth-child(n+6):not([hidden])) .res-val { font-size:clamp(11px,3.1cqw,14px); }
+#game-shell #res-bar:has(.res:nth-child(n+6):not([hidden])) img { width:19px; }
+#game-shell .mobile-nav { padding:3px 4px max(3px,env(safe-area-inset-bottom)); gap:0; background:var(--metal); box-shadow:var(--edge); border-top:1px solid #6d849b; }
+#game-shell .mobile-nav .nav-btn { font:700 clamp(11px,3.2cqw,15px) var(--font-ui); min-height:clamp(48px,7dvh,72px); color:#e7e7e7; border-right:1px solid #43505f; padding:2px; border-radius:0; gap:1px; }
+#game-shell .mobile-nav .nav-btn img { width:clamp(24px,7.5cqw,36px); height:auto; }
+#game-shell .mobile-nav .active,#game-shell .menu-toggle[aria-expanded=true] { color:#68fcff; background:linear-gradient(#103948,#062230); box-shadow:inset 0 3px #3cf9ff; }
+#game-shell .mobile-nav .active img,#game-shell .menu-toggle[aria-expanded=true] img { filter:brightness(1.35) drop-shadow(0 0 5px #00e9ffad); }
+#game-shell .mobile-nav:has([aria-expanded=true]) .active:not(.menu-toggle) { background:none; color:#efefef; box-shadow:none; }
+#game-shell #more-nav {
+  position:relative; inset:auto; grid-area:content; max-height:none; min-height:0;
+  display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); grid-template-rows:minmax(0,.63fr) repeat(4,minmax(0,1fr));
+  border:0; gap:4px; padding:4px 7px; background:#050b14; border-radius:0; clip-path:none;
+}
+#more-nav h2 { grid-column:1/-1; margin:0; position:relative; min-height:0; display:flex; align-items:center; font:italic 700 clamp(21px,6.6cqw,32px) var(--font-px); }
+#more-nav h2 .illustration { position:absolute; inset:0; }
+#more-nav h2 span:last-child:not(:only-child) { z-index:1; align-content:center; padding-left:10px; height:100%; width:100%; background:linear-gradient(90deg,#050c18,transparent); }
+#game-shell #more-nav .nav-btn { position:relative; clip-path:var(--trim); padding:0; overflow:hidden; background:var(--metal); border:1px solid #788498; border-radius:0; box-shadow:var(--edge); font:700 clamp(13px,4cqw,20px) var(--font-px); color:#fff8e9; }
+#more-nav .nav-btn .illustration { position:absolute; inset:4px; clip-path:var(--trim); }
+#more-nav .nav-btn > img:not(.lock-mark) { display:none; }
+#more-nav .nav-btn > span:not(.illustration,.new) { position:absolute; inset:auto 0 4px; padding:12% 0 4px; background:linear-gradient(transparent,#030a13 68%); text-shadow:0 1px 3px black; }
+#game-shell #more-nav .nav-btn:disabled { filter:saturate(.45); opacity:1; }
+#more-nav .nav-btn:disabled .illustration { opacity:.48; }
+#more-nav .lock-mark { position:absolute; top:6px; right:6px; padding:2px; background:#050f1bd9; border-radius:4px; }
+#game-shell #more-nav .nav-btn:enabled { border-color:#a9c2da; }
+#game-shell #more-nav .nav-btn:enabled:active { border-color:#47fafd; filter:brightness(1.35); }
+
+/* Vue du pont. La scène garde le canvas, les particules et les modules réels. */
+#game-shell #game-content { padding:4px 6px; }
+#game-shell #game-content[data-view=ship] > #main {
+ grid-template-areas:"space" "health" "goal" "controls";
+ grid-template-rows:minmax(0,1fr) auto auto clamp(158px,29dvh,292px);
+ gap:4px; min-height:0;
+}
+#game-shell .scene-wrap { clip-path:none; border:none; margin:-4px 0 0; }
+#game-shell .scene-wrap::before { content:none; }
+#game-shell .scene-wrap::after { background:linear-gradient(#030712c9,transparent 30%,transparent 70%,#060d18); box-shadow:none; }
+#game-shell .flight-line { display:flex; flex-direction:column; align-items:start; gap:0; inset:0 auto auto 0; padding:8px 11px; background:none; border:0; pointer-events:auto; z-index:3; max-width:76%; color:white; text-shadow:0 2px 3px black; text-align:left; }
+.flight-line strong { font:italic 700 clamp(16px,5cqw,24px) var(--font-px); }
+#game-shell .flight-line span { margin:0; color:#55fafe; font-size:12px; text-transform:uppercase; }
+@container (min-aspect-ratio: 9/5) {
+  #game-shell .flight-line { flex-direction:row; align-items:baseline; gap:9px; padding:3px 10px 12px; max-width:100%; }
+  .flight-line strong { font-size:clamp(14px,4cqw,18px); }
+}
+#game-shell .scene-hud { top:auto; bottom:5px; left:6px; right:96px; gap:3px; }
+#game-shell .scene-hud .ok { display:none; }
+#game-shell .scene-hud .hud-chip:first-child { color:#eee; border:none; background:none; text-shadow:0 1px 3px black; }
+#game-shell .scene-hud .hud-chip:first-child::before { content:'▪ '; color:#44ffc0; }
+#game-shell .scene-hint { bottom:52px; padding:3px 8px; }
+#game-shell .cockpit-context { position:absolute; bottom:3px; right:5px; z-index:3; }
+#game-shell .cockpit-context .btn { width:44px; height:44px; min-height:44px; padding:4px; background:#08131cde; }
+#game-shell .cockpit-context img { width:26px; height:auto; }
+#game-shell .cockpit-vitals { border:0; color:#fbfbff; padding:0 4px; background:none; min-height:44px; gap:8px; }
+#game-shell .cockpit-vital { display:flex; flex-wrap:wrap; align-content:center; justify-content:space-between; padding:0; gap:2px; border:0; background:none; box-shadow:none; font:700 clamp(11px,3cqw,15px) var(--font-ui); clip-path:none; }
+#game-shell .cockpit-vital .num { font:inherit; }
+#game-shell .cockpit-vital img { display:none; }
+#game-shell .cockpit-vital span:not(.num) { position:static; clip-path:none; }
+#game-shell .cockpit-vital .bar { flex:1 0 100%; height:8px; }
+#game-shell .next-goal { background:linear-gradient(115deg,#161c26,#0c131d); border:1px solid #c99357; box-shadow:inset 0 2px #ffc16a55,inset 0 -2px #d4873799; gap:7px; min-height:clamp(48px,6.7dvh,66px); padding:3px 9px; }
+#game-shell .next-goal::before { display:none; }
+#game-shell .next-goal::after { color:#48fff9; font-size:25px; }
+#game-shell .next-goal .goal-thumb { display:block; width:19%; height:100%; }
+#game-shell .goal-thumb .illustration,#game-shell .goal-thumb img { width:100%; height:100%; object-fit:contain; }
+#game-shell .goal-copy { min-width:0; flex:1; border-left:2px solid #38ecef; padding-left:8px; }
+#game-shell .next-goal .ng-l { display:block; text-transform:uppercase; color:#38ecef; font:bold 11px var(--font-ui); }
+#game-shell .next-goal b { display:block; color:#fff8e9; font:700 clamp(13px,3.7cqw,17px) var(--font-px); }
+#game-shell .next-goal .costs { max-width:38%; flex-wrap:wrap; justify-content:end; }
+#game-shell .next-goal .cost { padding:2px 4px; }
+#game-shell .next-goal .cost img { width:17px; height:17px; }
+
+/* Les cinq touches sont de vrais boutons. Le noyau ne contient que le dessin de l’aimant. */
+#game-shell #main .actions {
+ grid-template-columns:28% minmax(0,1fr) 28%; grid-template-rows:repeat(2,minmax(0,1fr));
+ grid-template-areas:"scan salvage repair" "drill salvage vital"; gap:4px; padding:5px 3px;
+ background:repeating-linear-gradient(130deg,#ffffff03 0 2px,transparent 2px 6px),radial-gradient(ellipse at 50% 30%,#674122,#09111a 50%,#263140);
+ clip-path:var(--trim); border-block:2px solid #475569;
+}
+[data-action=scan]{grid-area:scan}
+[data-action=repair]{grid-area:repair}
+[data-action=drill]{grid-area:drill}
+[data-action=vital]{grid-area:vital}
+#game-shell #main .actions .act { order:0; min-height:0; min-width:0; padding:4px 2px; gap:2px; overflow:hidden; border:1px solid #808da0; background:var(--metal); box-shadow:var(--edge); --g-cut:12px; }
+#game-shell #main .actions .act:disabled { filter:saturate(.45); border-color:#38485d; }
+#game-shell #main .actions .act::after { content:none; }
+#game-shell .act-icon { height:47%; aspect-ratio:1; border-radius:18%; }
+#game-shell #main .act b { font:700 clamp(12px,3.55cqw,18px)/1.1 var(--font-px); color:#fff8e9; }
+#game-shell #main .act small { font:600 clamp(11px,2.85cqw,13px)/1.1 var(--font-ui); padding:1px 2px; }
+#game-shell #main .act:disabled :is(b,small) { color:#abbbcc; }
+#game-shell #main .actions .act.main { grid-area:salvage; display:grid; grid-template-rows:minmax(0,1fr) auto; grid-template-columns:minmax(0,1fr); padding:0; background:none; border:none; box-shadow:none; }
+/* Laisser le libellé prendre sa hauteur puis inscrire le disque et son rebond dans l'espace restant. */
+.reactor-slot { container-type:size; align-self:stretch; display:grid; place-items:center; }
+#game-shell .act.main .reactor { position:relative; inset:auto; width:min(96cqw,96cqh); height:auto; aspect-ratio:1; border-radius:50%; background:#2b1d0d; box-shadow:0 0 8px #f68716aa; }
+#game-shell .reactor .illustration { position:absolute; inset:0; }
+/* Sur la planche, le libellé recouvre le bas du métal. Refermer la couronne avec son arc supérieur. */
+#game-shell .reactor .illustration > span::after {
+ content:""; position:absolute; inset:0; background:inherit; transform:scaleY(-1); clip-path:inset(0 0 72% 0);
+}
+#game-shell .reactor i { inset:12%; opacity:.6; mask:radial-gradient(transparent 52%,black 54% 60%,transparent 62%); }
+#game-shell .reactor::after { inset:25%; background:none; box-shadow:0 0 12px #fff780,inset 0 0 6px #fff780; }
+#game-shell .act.main .a-txt { width:100%; background:linear-gradient(#493322,#181311); border:1px solid #d9903b; box-shadow:inset 0 -3px #b96819; padding:5px 0; gap:0; clip-path:var(--trim); }
+#game-shell #main .act.main b { font-size:clamp(14px,4.35cqw,22px); text-transform:uppercase; color:#fff3c1; text-shadow:0 1px #9f4208; }
+#game-shell #main .act.main small { color:#ffcb6e; font-weight:700; font-size:clamp(12px,3.55cqw,16px); }
+@media(max-height:680px){
+ #game-shell .act-icon { height:29%; }
+ #game-shell #main .actions .act { gap:0; padding:2px; }
+ #game-shell #main .act b { font-size:12px; }
+ #game-shell .cockpit-context .btn { width:42px; }
+ #game-shell .scene-hud .hud-chip:first-child { display:none; }
+}
+
+/* Salles du vaisseau. Les commandes gardent leur hauteur, le panorama occupe le reste. */
+#game-shell #game-content[data-view=ship] { padding-inline:0; }
+#game-shell #game-content:not([data-view=ship]) { display:grid; grid-template-rows:minmax(0,1fr); overflow:auto; }
+#game-shell #game-content:not([data-view=ship]) > #main { display:flex; flex-direction:column; min-height:0; gap:5px; }
+#game-shell #main .view-head {
+ display:block; position:relative; flex:1 1 0; min-height:36px; width:100%; overflow:hidden;
+ margin:0; padding:0; border-bottom:2px solid #576979; clip-path:var(--trim);
+}
+#game-shell .room-art { position:absolute; inset:0; }
+#game-shell #main .view-head h2 {
+ position:relative; padding:8px 10px 24px; text-align:left; color:#fff9ed; letter-spacing:0;
+ background:linear-gradient(#010610f5,transparent); text-shadow:0 2px 3px #010716,0 0 6px black;
+ font:italic 700 clamp(17px,5.6cqw,26px)/1.12 var(--font-px);
+}
+#game-shell .view-head h2::before { content:'///'; color:#33fff4; margin-right:8px; letter-spacing:-1px; }
+#game-shell .transmission-art { height:clamp(84px,24dvh,230px); clip-path:var(--trim); margin-bottom:10px; }
+#game-shell #main :is(.frame,.option-tile) { background:linear-gradient(145deg,#172434,#070f1c); border:1px solid #495a71; box-shadow:var(--edge); clip-path:var(--trim); }
+#game-shell #main .panel-h { background:linear-gradient(90deg,#203143,#0d1523); color:#a0f6ff; }
+#game-shell #main .btn:not(.act,.red) { border:1px solid #748597; background:var(--metal); box-shadow:var(--edge); color:#fff9eb; clip-path:var(--trim); }
+#game-shell #main .btn:disabled:not(.act) { color:#b3c0d0; border-color:#475367; }
+#game-shell #main :is(.foot > .btn,.btn.big,.banner .btn,.feed-row .btn):enabled {
+ border-color:#74fff9; background:linear-gradient(#27767c,#07343d 40%,#041922 65%,#0e6267);
+ box-shadow:inset 0 0 0 3px #06141c,inset 0 0 0 4px #1cfff5,inset 0 0 12px #00e7ff;
+ text-shadow:0 2px 3px #000; color:#fff; font-weight:700;
+}
+#game-shell #game-content:is([data-view=modules],[data-view=exps],[data-view=anomalies],[data-view=crew],[data-view=specimen]) #main :is(.foot > .btn,.banner .btn,.feed-row .btn):enabled {
+ border-color:#ffe8a6; background:linear-gradient(#e08a23,#753609 40%,#351909 65%,#ac5912);
+ box-shadow:inset 0 0 0 3px #22160e,inset 0 0 0 4px #ffae36,inset 0 0 12px #ff9600;
+}
+#game-shell #main .catalogue-page { flex:none; min-height:0; height:auto; overflow:visible; }
+#game-shell #main .card { padding:clamp(8px,1.3dvh,14px); gap:clamp(4px,.9dvh,9px); }
+#game-shell #main .card h3 { font:700 clamp(15px,4.35cqw,21px)/1.12 var(--font-px); }
+#game-shell #main .card .foot > .btn { flex:1; min-height:clamp(44px,6.6dvh,68px); font-size:clamp(14px,4.25cqw,19px); }
+#game-shell #main .btn.buy .cost { background:#091321; }
+#game-shell #main .toolbar.seg { display:flex; flex:none; gap:4px; padding:0; border:0; }
+#game-shell #main .toolbar.seg .btn { flex:1; min-height:44px; }
+#game-shell #main .toolbar.seg .sel,#game-shell #main .btn[aria-pressed=true] { border-color:#61fffb; box-shadow:inset 0 0 0 2px #15f2dc,inset 0 0 15px #00ffff6e; color:#85fffd; }
+#game-shell #main .catalogue-pager { position:static; flex:none; padding:0; gap:4px; grid-template-columns:44px minmax(0,1fr) 44px; }
+#game-shell #main .catalogue-pager > button { height:100%; color:#60fcff; font-size:23px; }
+#game-shell #main .carousel { height:clamp(48px,9dvh,100px); }
+.thumbnails { display:flex; gap:4px; align-self:stretch; min-width:0; }
+#game-shell #main .thumbnails .btn { position:relative; flex:1; min-width:0; padding:4px; overflow:hidden; }
+.thumbnails .illustration { position:absolute; inset:4px; clip-path:var(--trim); }
+#game-shell #main .thumbnails img { position:absolute; inset:12% 0; margin:auto; height:76%; width:auto; max-width:90%; object-fit:contain; image-rendering:pixelated; }
+#game-shell #main .banner { flex:none; padding:7px 10px; }
+#game-shell #main .banner p,#game-shell #main .section-title { display:none; }
+#game-shell #main .catalogue-roles { flex:0 0 clamp(120px,32dvh,328px); overflow:auto; }
+#game-shell #main .catalogue-roles .card { display:grid; grid-template-columns:minmax(0,1fr) 116px; gap:1px; padding:5px 7px; }
+#game-shell #main .catalogue-roles .c-head { grid-column:1; min-width:0; align-items:center; gap:6px; }
+#game-shell #main .crew-face { flex:none; width:clamp(38px,12cqw,60px); height:clamp(42px,6dvh,61px); clip-path:var(--trim); }
+#game-shell #main .catalogue-roles .foot { grid-row:1; grid-column:2; margin:0; align-self:center; }
+#game-shell #main .catalogue-roles .pill { font-size:11px; margin-top:3px; }
+#game-shell #main .catalogue-roles h3 {  font-size:clamp(13px,3.8cqw,19px); }
+#game-shell #main .stepper { grid-template-columns:44px minmax(20px,1fr) 44px; gap:2px; }
+#game-shell #main :is(.signal-core,section:not(.journal-panel),.options-hub) { flex:none; min-height:0; }
+#game-shell #main .options-hub { grid-template-rows:repeat(4,clamp(55px,9dvh,100px)); gap:6px; }
+#game-shell #main .journal-panel { flex:none; min-height:30dvh; }
+#game-shell #main .log-line { padding:7px 3px; border-bottom:1px solid #3c4656; }
+.food-types { display:grid; grid-template-columns:repeat(4,1fr); gap:4px; }
+#game-shell #main .food-types img { width:27px; height:auto; }
+#game-shell #main .feed-row[hidden] { display:none; }
+#game-shell #main .hero p { display:none; }
+#game-shell #main .panel-b { padding:7px 9px; }
+#game-shell #main .kv { gap:3px; }
+@media(max-height:700px) {
+ #game-shell #main .card { padding:6px; gap:3px; }
+ #game-shell #main .panel-h { display:none; }
+ #game-shell #main .panel-b { padding:5px 7px; }
+ #game-shell #main .spec-wrap .stat:last-child { display:none; }
+ #game-shell #main .banner { padding:5px 7px; }
+ #game-shell #main .hero { padding:6px; }
+ #game-shell #main .catalogue-roles { flex-basis:clamp(64px,12dvh,80px); }
+ #game-shell #main .signal-core .feed-row { padding:1px 0; }
+}
+#game-shell #main .signal-actions { grid-template-columns:repeat(3,minmax(0,1fr)); }
+#game-shell #main .signal-actions .btn { padding-inline:2px; }
+#game-shell [data-view=exps] #main .banner { display:flex; flex-flow:row; }
+#game-shell #main .catalogue-roles .grow { min-width:0; }
+#game-shell #main .catalogue-roles .stepper b { font-size:16px; }
+#game-shell #main .signal-core .feed-row .cost img { width:20px; height:20px; }
+#game-shell #main .signal-core .feed-row .cost { font-size:12px; }
+#game-shell #main .signal-core .feed-row b { font-size:13px; }
+#game-shell #main .journal-panel .log-line { font-size:clamp(12px,3.55cqw,17px); }
+@media(max-height:700px) {
+ #game-shell #main .signal-core .feed-row .cost img { width:16px; height:16px; }
+ #game-shell #main .view-head h2 { padding:5px 8px; }
+ #game-shell #main .catalogue-roles .card { padding-block:4px; }
+ #game-shell #main .journal-panel { grid-template-rows:auto; }
+}
+#game-shell [data-view=exps] #main .banner { gap:6px; }
+#game-shell [data-view=exps] #main .banner .grow { min-width:0; }
+#game-shell [data-view=exps] #main .banner img { width:32px; height:32px; }
+#game-shell [data-view=exps] #main .banner h3 { font-size:clamp(14px,4cqw,20px); }
+#game-shell [data-view=exps] #main .big-num { font-size:20px; }
+#game-shell [data-view=exps] #main .big-num small { font-size:11px; }
+#game-shell #main .catalogue-roles { grid-template-columns:1fr; gap:4px; }
+#game-shell #main .catalogue-roles .card { padding-block:4px; }
+#game-shell #main .catalogue-roles .stepper { margin:0; }
+#game-shell [data-view=crew] #main .banner .btn img { width:28px; height:28px; }
+
+/* Le profil et les transmissions reprennent les matériaux des salles. */
+#game-shell #modal-box {
+ background:linear-gradient(145deg,#20364a,#081321 55%,#111b29); border:1px solid #7698ac;
+ box-shadow:var(--edge); clip-path:var(--trim);
+}
+#game-shell #modal-title { font-style:italic; color:#fff9ed; }
+#game-shell #modal-box .choice { background:var(--metal); box-shadow:var(--edge); border:1px solid #608199; }
+#game-shell #modal-box .choice:enabled { border-left:4px solid #38f7f0; }
+#game-shell #modal-box .choice:first-child:enabled { border-left-color:#ffb749; }
+#game-shell #modal-box .choice .fx { display:flex; flex-wrap:wrap; gap:4px; background:none; padding:0; border:0; }
+#game-shell #modal-box .choice .pill { font-size:12px; }
+@media(max-height:700px) {
+ #game-shell .transmission-art { height:14dvh; }
+ #game-shell #modal-box .choice { padding:7px; }
+ #game-shell #modal-box .choice .pill { font-size:11px; }
+}
+
+/* Même équipement sur le pont, dans les fiches et dans les raccourcis. */
+#game-shell img.px { image-rendering:auto; }
+#game-shell #main .actions img.act-icon { width:auto; max-width:76%; object-fit:contain; flex:none; }
+#game-shell .salle { background-size:cover; background-position:center; }
+#game-shell .salle > span { image-rendering:auto; }
+#game-shell .goal-thumb .salle { clip-path:var(--trim); }
+#game-shell .thumbnails .salle { inset:4px; }
+#game-shell .salle.room-art > span + span { display:none; }
+@container (min-aspect-ratio: 6/5) {
+ #game-shell .salle.room-art > span:first-child { filter:blur(6px) brightness(.42); }
+ #game-shell .salle.room-art > span + span {
+  display:block; height:106%; width:auto!important;
+  mask-image:linear-gradient(to right,transparent,#000 6% 94%,transparent);
+ }
+}
+
+/* Le document entier passe en plein écran, décor latéral et dialogues compris. */
+@media (min-height:600px) {
+  #game-shell.en-plein-ecran { height:100dvh; width:min(100%,65dvh,650px); border-block:0; border-radius:0; }
+}
+#game-shell.en-plein-ecran ~ #installer-jeu,
+#plein-ecran:not([hidden]) ~ #installer-jeu { display:none; }
+#game-shell:has(#ls-titre:not([hidden])) > :is(.app,.mobile-nav) { visibility:hidden; }
+#plein-ecran:not([hidden]) {
+  position:fixed; inset:0; z-index:9500; display:grid; place-items:center;
+  padding:16px; background:#020813d9; text-align:center;
+}
+#plein-ecran .frame {
+  display:grid; gap:12px; width:min(100%,370px); padding:22px 18px;
+  color:#fff9ed; background:linear-gradient(145deg,#213348,#0b1524 75%);
+  border:1px solid #5b809d; box-shadow:inset 0 3px #8cf7ff,inset 0 -4px #03070c;
+  clip-path:polygon(12px 0,100% 0,100% calc(100% - 12px),calc(100% - 12px) 100%,0 100%,0 12px);
+}
+#plein-ecran h2 { font:italic 700 21px var(--font-px); }
+#plein-ecran p { margin:0 0 4px; color:#d5e4ef; font:500 15px/1.4 var(--font-ui); }
+#plein-ecran .btn { min-height:48px; color:#beffff; background:linear-gradient(#145468,#092634); border:1px solid #54dce3; text-decoration:none; }
+#plein-ecran .retour { background:#111e30; color:white; border-color:#4a647e; }
+#plein-ecran [hidden] { display:none; }

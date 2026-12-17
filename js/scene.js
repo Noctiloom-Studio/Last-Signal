@@ -261,7 +261,7 @@
 
 
   // ------------------------------------------------------------------ décors approuvés
-  // Deux couches peintes pour chaque secteur, en PNG locaux et sans dépendance.
+  // Panoramas WebP, avec les PNG originaux en secours.
   // Le ciel procédural sert exclusivement de secours en cas d'échec de chargement.
   const scriptDecor = typeof document !== 'undefined' ? document.currentScript : null;
   const dossierDecor = scriptDecor && scriptDecor.src
@@ -386,10 +386,12 @@
             resultat[cle] = panoramique;
           }
         };
+        const base = 'fond-' + type + suffixe + '-' + i;
         photo.onerror = function () {
-          if (obligatoire) resultat.echec = true;
+          if (photo.src.endsWith('.webp')) photo.src = dossierDecor + base + '.png';
+          else if (obligatoire) resultat.echec = true;
         };
-        photo.src = dossierDecor + 'fond-' + type + suffixe + '-' + i + '.png';
+        photo.src = dossierDecor + (suffixe ? base + '.png' : 'panoramas/' + base + '.webp');
       }
     }
     chargerPaire('', 'canvas', true);
@@ -403,7 +405,7 @@
     const W = 720, H = 320, seed = 11 + sector * 7;
     const art = chargerDecor(info.planet);
     if (!art.echec) {
-      // Le PNG remplit le fond dès son chargement : inutile de générer
+      // Le panorama remplit le fond dès son chargement : inutile de générer
       // les anciennes nébuleuses et planètes pendant l'attente.
       const ciel = canvas(W, H), ctx = ciel.getContext('2d');
       ctx.fillStyle = cielSecteur[info.planet] || '#080d1a';
@@ -418,7 +420,7 @@
         lueurs: lueursDecor(info.planet, seed),
         special: theme.special || null, kinds: theme.objects };
     }
-    // Secours procédural si le chargement du PNG a réellement échoué.
+    // Secours procédural si le chargement du panorama a réellement échoué.
     // ciel profond
     const deep = canvas(W, H), dctx = deep.getContext('2d');
     const img = dctx.createImageData(W, H), D = img.data;
@@ -465,7 +467,7 @@
       special: theme.special || null, kinds: theme.objects };
   }
   // ------------------------------------------------------------------ scène principale
-  const RW = DS.SHIP_ROOM.w, RH = DS.SHIP_ROOM.h;
+  const RW = DS.SHIP_ROOM.w;
   class Scene {
     constructor(cv) {
       this.cv = cv;
@@ -480,7 +482,6 @@
       this.t = 0;
       this.parts = [];
       this.rings = [];
-      this.probes = [];
       this.ship = null; this.shipKey = '';
       this.bg = null; this.bgKey = '';
       this.walkers = [];
@@ -490,7 +491,7 @@
       this.mids = [];
       this.fronts = [];
       this.flash = 0; this.nextFlash = 3; this.bolt = null;
-      this.lastExps = 0;
+
       const r = rng(5);
       this.dust = Array.from({ length: 26 }, () => ({ x: r() * 760, y: r() * 320, v: 70 + r() * 90, l: 2 + (r() * 6 | 0) }));
     }
@@ -498,7 +499,7 @@
     // pour épouser le rapport largeur / hauteur de la zone d'affichage (setAspect). Aucun effet sur le jeu.
     fit() {
       if (!this.ship) return;
-      const W = Math.max(440, Math.min(840, this.ship.W + 150));
+      const W = Math.max(440, Math.min(840, this.ship.W + (this.aspect >= 1.8 ? 94 : 58)));
       let H = Math.max(Math.round(W * 0.44), this.ship.H + 44);
       if (this.aspect) H = Math.max(H, Math.round(W / this.aspect));
       if (W !== this.W || H !== this.H) {
@@ -511,7 +512,7 @@
     // Rapport largeur / hauteur de la zone d'affichage, borné et quantifié (pas de réallocation à chaque pixel).
     setAspect(a) {
       if (!(a > 0)) return;
-      const q = Math.round(Math.max(1.2, Math.min(2.3, a)) * 20) / 20;
+      const q = Math.round(Math.max(0.85, Math.min(2.3, a)) * 20) / 20;
       if (q === this.aspect) return;
       this.aspect = q;
       this.fit();
@@ -549,37 +550,31 @@
       this.state = s;
       this.sprites();
       const spec = DS.shipSpec(s);
-      const fx = { drones: spec.drones, shield: spec.shield };
-      delete spec.drones; delete spec.shield;
-      const key = DS.shipKey(spec);
+      const drones = spec.drones;
+      delete spec.drones;
+      const key = DS.shipKey(spec) + (DS.coque.panneauxPrets ? '/plaques' : '')
+        + (DS.arche?.sallesPretes ? '/salles' : '') + (DS.coque.prete ? '/hd' : '');
       const now = Date.now();
       if (key !== this.shipKey && (!this.ship || now - (this.builtAt || 0) > 1000)) {
         this.shipKey = key;
         this.builtAt = now;
         this.ship = DS.buildShip(spec);
         this.fit();
-        this.walkers = [];
+        this.crewKey = null;
       }
-      Object.assign(this.ship.fx, fx);
+      this.ship.fx.drones = drones;
       if (String(s.sector) !== this.bgKey ||
         (this.bg && this.bg.attente && this.bg.art.echec)) {
         this.bgKey = String(s.sector);
         this.bg = buildBackground(s.sector);
         this.resetObjects();
       }
-      const lit = this.ship.rooms.filter(rm => rm.id !== 'empty');
-      const want = lit.length ? Math.min(s.crew.total, lit.length * 2) : 0;
-      while (this.walkers.length < want) {
-        const room = lit[this.walkers.length % lit.length];
-        this.walkers.push({ room, x: 4 + Math.random() * (RW - 10), dir: Math.random() < 0.5 ? -1 : 1, pause: 0, suit: ['#ff9a2e', '#e8f0ff', '#5fd0ff', '#ffd23a', '#7fe35a'][this.walkers.length % 5] });
+      const crewKey = s.crew.total + '/' + Object.values(s.crew.roles).join('/');
+      if (this.crewKey !== crewKey) {
+        this.crewKey = crewKey;
+        const lit = this.ship.rooms.filter(rm => rm.id !== 'empty');
+        this.walkers = DS.equipage.repartir(lit, s.crew);
       }
-      if (this.walkers.length > want) this.walkers.length = want;
-      // sondes qui décollent des hangars
-      if (s.exps.length > this.lastExps && this.ship.fx.hangars.length) {
-        const h = this.ship.fx.hangars[(s.exps.length - 1) % this.ship.fx.hangars.length];
-        this.probes.push({ x: h.x, y: h.y, life: 0 });
-      }
-      this.lastExps = s.exps.length;
     }
     origin() {
       return { x: Math.round((this.W - this.ship.W) / 2) + 8, y: Math.max(2, Math.round((this.H - 26 - this.ship.H) / 2) + 2) };
@@ -664,6 +659,8 @@
     }
 
     frame(dt) {
+      // Le premier horodatage de requestAnimationFrame peut précéder la création de la scène.
+      dt = Math.max(0, dt);
       const ctx = this.ctx, W = this.W, H = this.H, s = this.state;
       if (!s || !this.bg || !this.ship) return;
       ctx.imageSmoothingEnabled = false;
@@ -751,23 +748,6 @@
       const bob = still ? 0 : Math.round(Math.sin(t * 1.2) * 1.4);
       const oy = o.y + bob;
       DS.drawShipFX(ctx, sh, o.x, oy, t, s, still, false);
-      const power = s._c ? Math.min(1, s._c.ratio.energy) : 1;
-      for (const e of sh.engines) {
-        const len = (still ? 26 : 24 + Math.sin(t * 21 + e.y) * 3 + Math.random() * 4) * (0.45 + 0.55 * power) * (e.hot ? 1.35 : 1);
-        for (let i = 0; i < len; i++) {
-          const k = i / len;
-          const hh = Math.max(1, Math.round(e.h * (1 - k) * 0.85 + 1));
-          const y0 = oy + e.y - (hh >> 1);
-          ctx.globalAlpha = k < 0.6 ? 1 : 1 - (k - 0.6) / 0.4;
-          ctx.fillStyle = e.hot ? (k < 0.15 ? '#ffffff' : k < 0.35 ? '#fff3a0' : k < 0.6 ? '#ffd23a' : '#ff8a1f') : (k < 0.12 ? '#ffffff' : k < 0.3 ? '#c4f2ff' : k < 0.55 ? '#5fc8ff' : '#2a6ee8');
-          ctx.fillRect(o.x + e.x - 1 - i, y0, 1, hh);
-          if (k < 0.4 && hh > 4) { ctx.fillStyle = '#ffffff'; ctx.fillRect(o.x + e.x - 1 - i, y0 + (hh >> 1) - 1, 1, 2); }
-        }
-        ctx.globalAlpha = 0.18;
-        ctx.fillStyle = e.hot ? '#ffd23a' : '#5fc8ff';
-        ctx.fillRect(o.x + e.x - 6, oy + e.y - e.h, 6, e.h * 2);
-        ctx.globalAlpha = 1;
-      }
       // Le vaisseau possède sa propre finition 2×, conservant les salles
       // et les coordonnées logiques d'origine pour tout le reste du jeu.
       if (sh.canvasHD && this.resolution === 2) {
@@ -775,22 +755,8 @@
         ctx.drawImage(sh.canvasHD, o.x * 2, oy * 2);
         ctx.setTransform(2, 0, 0, 2, 0, 0);
       } else ctx.drawImage(sh.canvas, o.x, oy);
-      // équipage
-      for (const w of this.walkers) {
-        if (!still) {
-          if (w.pause > 0) w.pause -= dt;
-          else {
-            w.x += w.dir * dt * 7;
-            if (w.x < 2 || w.x > RW - 6) { w.dir *= -1; w.x = Math.max(2, Math.min(RW - 6, w.x)); }
-            if (Math.random() < dt * 0.3) w.pause = 0.5 + Math.random() * 2;
-          }
-        }
-        const X = o.x + w.room.x + Math.round(w.x), Y = oy + w.room.y + RH - 4;
-        const step = still || w.pause > 0 ? 0 : Math.floor(t * 7) % 2;
-        px(ctx, X, Y - 9, 3, 3, '#eef3fa'); px(ctx, X + 1, Y - 8, 2, 1, '#2fa2f0');
-        px(ctx, X, Y - 6, 3, 4, w.suit); px(ctx, X, Y - 6, 1, 4, 'rgba(255,255,255,.35)');
-        px(ctx, X, Y - 2, 1, 2, '#1a1f2b'); px(ctx, X + 2, Y - 2 + (step ? -1 : 0), 1, 2 + (step ? 1 : 0), '#1a1f2b');
-      }
+      DS.coque.animerSalles(ctx,sh.rooms,o.x,oy,still ? 0 : t);
+      DS.equipage.peindre(ctx, this.walkers, o.x, oy, move);
       // feux
       for (const l of sh.lights) {
         const on = l.steady || still || Math.sin(t * 2.2 + l.p) > -0.2;
@@ -800,14 +766,6 @@
       }
       for (const f of sh.flick) if (still || Math.sin(t * 9 + f.x) > 0.3) px(ctx, o.x + f.x, oy + f.y, 1, 1, '#ff3b4a');
       DS.drawShipFX(ctx, sh, o.x, oy, t, s, still, true);
-      // sondes d'expédition
-      this.probes = this.probes.filter(p => {
-        p.life += dt;
-        const k = p.life;
-        const x = o.x + p.x + k * k * 60 + k * 10, y = oy + p.y + k * 18 - k * k * 6;
-        px(ctx, x - 2, y, 4, 2, '#c8d3e2'); px(ctx, x - 4, y, 2, 2, '#46d8ff');
-        return x < W + 10 && k < 6;
-      });
       // avaries
       if (s.hull < 40 && !still && Math.random() < dt * (40 - s.hull) * 0.35) {
         const rr = sh.rooms[Math.random() * sh.rooms.length | 0];
@@ -927,6 +885,11 @@
     const n = 8;
     return (specCache[stage] = Array.from({ length: n }, (_, i) => creature(stage, i / n * Math.PI * 2)));
   }
+  // Le hublot utilise les mêmes images animées que la cuve du laboratoire.
+  DS.imageSpecimen = (stage, t) => {
+    const frames = specFrames(stage);
+    return frames[Math.floor(t*6) % frames.length];
+  };
   DS.drawSpecimen = function (ctx, W, H, level, t, still) {
     ctx.imageSmoothingEnabled = false;
     ctx.fillStyle = '#060b16'; ctx.fillRect(0, 0, W, H);
@@ -940,9 +903,7 @@
       ctx.fillStyle = c; ctx.fillRect(x, y, 1, 1);
     }
     const stage = DS.SPEC_STAGES.filter(st => level >= st.lvl).length - 1;
-    const frames = specFrames(stage);
-    const fi = still ? 0 : Math.floor(t * 6) % frames.length;
-    const img = frames[fi];
+    const img = DS.imageSpecimen(stage, still ? 0 : t);
     const bob = still ? 0 : Math.round(Math.sin(t * 1.4) * 2);
     const sc = Math.min(1, (tw - 8) / img.width);
     ctx.drawImage(img, Math.round(W / 2 - img.width * sc / 2), Math.round(ty + th / 2 - img.height * sc / 2 + bob), Math.round(img.width * sc), Math.round(img.height * sc));

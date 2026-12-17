@@ -1,5 +1,5 @@
 /* Noctiloom Studio – service worker du jeu.
-   Réseau d'abord (le joueur a toujours la dernière version), cache en secours hors-ligne.
+   Images WebP en cache local, réseau prioritaire pour le code et la page.
    Les jeux partagent le même domaine : chaque jeu a donc son propre nom de cache.
    À adapter par jeu : JEU (nom du dépôt). Changer VERSION force le nettoyage de l'ancien cache. */
 const JEU = 'last-signal';
@@ -21,15 +21,31 @@ self.addEventListener('activate', (e) => {
   );
 });
 
-// Requêtes : réseau d'abord, copie en cache, et cache en secours si hors-ligne.
+// Les planches sont partagées entre plusieurs écrans. Changer VERSION lors du
+// remplacement d'une image WebP à chemin identique.
+const ASSETS = new URL('assets/', self.registration.scope).href;
 self.addEventListener('fetch', (e) => {
-  if (e.request.method !== 'GET' || !e.request.url.startsWith(self.location.origin)) return;
-  e.respondWith(
-    fetch(e.request)
-      .then((r) => {
-        if (r.ok) { const copy = r.clone(); caches.open(CACHE).then((c) => c.put(e.request, copy)); }
-        return r;
-      })
-      .catch(() => caches.match(e.request).then((m) => m || caches.match('index.html')))
-  );
+  const req = e.request;
+  if (req.method !== 'GET' || new URL(req.url).origin !== self.location.origin) return;
+  const image = req.url.startsWith(ASSETS) && new URL(req.url).pathname.endsWith('.webp');
+  e.respondWith((async () => {
+    const cache = await caches.open(CACHE).catch(() => null);
+    if (!cache) return fetch(req);
+    if (image) {
+      const local = await cache.match(req);
+      if (local) return local;
+    }
+    try {
+      const response = await fetch(req);
+      if (response.ok && (!image || response.headers.get('Content-Type')?.startsWith('image/'))) {
+        e.waitUntil(cache.put(req, response.clone()).catch(() => {}));
+      }
+      return response;
+    } catch (error) {
+      const local = await cache.match(req);
+      if (local) return local;
+      if (req.mode === 'navigate') return cache.match('index.html');
+      throw error;
+    }
+  })());
 });
