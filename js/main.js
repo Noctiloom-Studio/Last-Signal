@@ -4,6 +4,16 @@
   const KEY = 'dernier-signal-save';
   const ui = DS.ui;
   let s = null;
+  let dernierControleSucces = 0;
+  function controleSucces(force = false) {
+    if (!s || !DS.partageSuccesAutorise?.(window.location) || window.claude?.hot) return;
+    const maintenant = Date.now();
+    if (!force && maintenant - dernierControleSucces < 1000) return;
+    dernierControleSucces = maintenant;
+    const nouveaux = DS.verifierSucces(s, window.NoctiloomProfil);
+    if (nouveaux.length === 1) DS.emit('toast', 'Succès débloqué : ' + nouveaux[0], 'gold');
+    else if (nouveaux.length > 1) DS.emit('toast', nouveaux.length + ' succès débloqués dans votre bibliothèque Noctiloom.', 'gold');
+  }
 
   // ------------------------------------------------------------------ sauvegarde locale
   function readLocal() {
@@ -111,6 +121,7 @@
     } else {
       DS.tick(s, dt, document.hidden);
     }
+    controleSucces();
     ui.render();
   }
 
@@ -167,6 +178,7 @@
         const elapsed = (Date.now() - (s.savedAt || Date.now())) / 1000;
         if (elapsed > 10) { const rep = DS.offline(s, elapsed); ui.render(true); ui.offlineReport(rep); }
       }
+      controleSucces(true);
       startLoops();
     }
 
