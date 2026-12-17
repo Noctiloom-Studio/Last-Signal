@@ -1272,11 +1272,6 @@ body .mobile-nav .nav-btn, .game-shell .mobile-nav .nav-btn { font-size:11px; }
   border-color:#47718c;
 }
 .game-shell .actions .act:not(.main):enabled b { color:#b6f3ff; font-size:13px; }
-.game-shell .act.main:enabled::before,.game-shell .act.main:enabled::after {
-  content:""; position:absolute; width:8%; height:38%; top:31%; left:4%;
-  transform:skew(-22deg); background:repeating-linear-gradient(90deg,#80360866 0 4px,transparent 4px 8px);
-}
-.game-shell .act.main:enabled::after { left:auto; right:4%; transform:skew(22deg); }
 .game-shell .game-content .actions .act:enabled:active {
   filter:brightness(1.3); box-shadow:inset 0 3px 8px #050a1c88;
 }
@@ -1301,3 +1296,100 @@ body .mobile-nav .nav-btn, .game-shell .mobile-nav .nav-btn { font-size:11px; }
   100% { opacity:0; transform:translate(-50%,-56px); }
 }
 @media (prefers-reduced-motion:reduce) { .game-shell .float { animation:none; } }
+
+/* ARCHE-09 — instruments du pont */
+.game-shell {
+  --steel-panel:linear-gradient(115deg,#ffffff06 20%,transparent 20% 75%,#ffffff04 75%),
+    linear-gradient(#1b334b,#101f32 52%,#091727);
+  --rim:inset 0 1px #b5defa52,inset 0 -3px #01081799,inset 0 0 0 3px #0e1e2f;
+}
+.game-shell .top { background:linear-gradient(#162c41,#081625); }
+.game-shell .mobile-logo { font-style:italic; letter-spacing:.12em; }
+.game-shell .res-bar .res:not(.low) {
+  background:linear-gradient(0deg,color-mix(in srgb,var(--stock) 15%,#08111f),#07111d 80%);
+  border-color:#324b62; box-shadow:inset 0 2px #030913,inset 0 -1px var(--stock);
+}
+.game-shell .scene-wrap { container-type:size; }
+.game-shell .scene-wrap::before {
+  content:""; position:absolute; inset:6px; z-index:1; pointer-events:none;
+  --tick:linear-gradient(#9feaff,#9feaff);
+  background:var(--tick) left top,var(--tick) right top,var(--tick) left bottom,var(--tick) right bottom,
+    var(--tick) left top,var(--tick) right top,var(--tick) left bottom,var(--tick) right bottom;
+  background-size:16px 2px,16px 2px,16px 2px,16px 2px,2px 16px,2px 16px,2px 16px,2px 16px;
+  background-repeat:no-repeat; opacity:.8;
+}
+.game-shell .scene-hud { top:13px; left:13px; right:12px; }
+.game-shell .hud-chip.ok::before { content:""; display:inline-block; width:6px; height:6px; margin:0 6px 1px 0; background:#63ffb8; box-shadow:0 0 6px #42ffa1; }
+.flight-line {
+  position:absolute; inset:auto 0 0; display:flex; align-items:center; gap:7px; padding:24px 16px 11px;
+  background:linear-gradient(transparent,#030c1bf5); pointer-events:none; z-index:1;
+  font:600 12px var(--font-px); text-shadow:0 1px 3px black; color:#d5faff;
+}
+.flight-line img { width:20px; height:20px; }
+.flight-line span { margin-left:auto; color:#a3ddff; }
+.game-shell .scene-hint { bottom:40px; }
+@container (height < 245px) {
+  .game-shell .scene-hint { display:none; }
+}
+@container (height < 184px) {
+  .flight-line { display:none; }
+  .game-shell .scene-hud { top:4px; left:7px; }
+}
+.game-shell .cockpit-vital { background:var(--steel-panel); padding:5px; font-size:11px; }
+.game-shell .cockpit-vital .num { font:bold 13px var(--font-px); color:#f0f8ff; }
+.game-shell .cockpit-vital .bar {
+  height:7px; border-radius:0; margin-top:3px; background:#020b14;
+  mask:repeating-linear-gradient(90deg,black 0 calc(10% - 2px),transparent calc(10% - 2px) 10%);
+}
+.game-shell .cockpit-vital .bar i { border-radius:0; }
+.game-shell .game-content .actions .act:not(.main):enabled {
+  background:radial-gradient(ellipse at 50% 24%,#24caff2b,transparent 58%),var(--steel-panel);
+  border-color:#51769b; box-shadow:var(--rim);
+}
+.game-shell .act:not(.main):enabled::after {
+  content:""; position:absolute; inset:0 30% auto; height:2px; background:#76deff; box-shadow:0 0 8px #48cfff;
+}
+.game-shell .act:not(.main) img.px { filter:drop-shadow(0 2px 1px #000b); }
+.game-shell .mobile-nav { background:linear-gradient(#182e44,#060f1b); border-top:1px solid #456581; }
+.game-shell .mobile-nav .nav-btn.active {
+  background:linear-gradient(#12cfff38,#0d3042); color:#acfcff; clip-path:var(--g-chamfer);
+}
+.game-shell :is(.more-nav,.modal) { background:linear-gradient(145deg,#213950,#091727 50%); border:1px solid #5b86a3; box-shadow:var(--rim); border-radius:9px; }
+.game-shell .more-nav .nav-btn,.game-shell .options-hub .btn,.game-shell .cockpit-context .btn {
+  background:var(--steel-panel); box-shadow:var(--rim); border:1px solid #395771; color:#d6edff;
+}
+.game-shell .view-head h2,.game-shell .modal h2 { color:#b8efff; letter-spacing:.03em; }
+.game-shell .card:has(.buy) .thumb { border-radius:4px; border-color:#6192ab; }
+.game-shell .card:has(.buy) .fx { border-radius:3px; background:#051222; }
+
+/* Réacteur de récupération : couronne de cuivre, bobines et cœur lumineux. */
+.game-shell .game-content[data-view="ship"] .act.main:enabled {
+  background:linear-gradient(104deg,#31170e 0 14%,#ffb452 14.4%,transparent 15% 84%,#ffb452 84.6%,#31170e 85%),
+    linear-gradient(#fff0a7,#ffb144 14%,#ff941e 51%,#e9680d 52%,#ffae38 94%,#aa410b);
+  border:1px solid #ffcc77; box-shadow:inset 0 2px #ffecab,inset 0 -4px #893106;
+}
+.game-shell .act.main .a-txt { gap:3px; }
+.game-shell .act.main b { font-size:clamp(14px,4cqw,20px); text-shadow:0 1px #ffd799; }
+.game-shell .act.main img.px { position:absolute; right:3%; width:clamp(26px,8cqw,38px); height:auto; }
+.game-shell .act.main kbd { color:#fff1c1; background:#421d07; }
+.reactor {
+  position:absolute; left:2%; overflow:hidden; width:min(13cqw,clamp(42px,6.6dvh,62px)); aspect-ratio:1; border-radius:50%;
+  background:radial-gradient(circle,#fff 0 11%,#fff5b0 14%,#ffad18 24%,#e24b06 34%,#301507 38% 45%,#ffcc71 47%,#381505 53% 62%,#d98432 65%,#291605 70%);
+  box-shadow:0 0 10px #ff851e88;
+}
+.reactor i,.reactor::before,.reactor::after { position:absolute; border-radius:50%; content:""; }
+.reactor i { inset:6%; background:repeating-conic-gradient(#ffe69d 0 13deg,#ba5011 14deg 22deg,transparent 23deg 30deg); mask:radial-gradient(transparent 53%,black 55%); }
+.reactor::before { inset:22%; box-shadow:0 0 10px #ffab20,inset 0 0 6px #ffffb4; }
+.reactor::after { inset:39%; background:#fffde0; box-shadow:0 0 8px 4px #fff780; }
+.act.main:disabled .reactor { filter:grayscale(1); opacity:.5; }
+@media (prefers-reduced-motion:no-preference) {
+  #main:not(.still) .act:enabled .reactor i { animation:coil 9s linear infinite; }
+  #main:not(.still) .act:enabled .reactor::after { animation:plasma 1.6s ease-in-out infinite alternate; }
+}
+@keyframes coil { to { transform:rotate(360deg); } }
+@keyframes plasma { to { transform:scale(1.4); opacity:.7; } }
+@media (max-height:680px) {
+  .game-shell .cockpit-vital { padding:2px; }
+  .game-shell .cockpit-vital .bar { margin-top:0; height:5px; }
+  .reactor { width:42px; }
+}

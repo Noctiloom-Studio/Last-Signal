@@ -207,6 +207,8 @@
     for (const r of DS.RES_ORDER) {
       const val = h('span', { class: 'res-val num' }), rate = h('span', { class: 'res-rate num' });
       const tile = h('div', { class: 'res frame' }, img(RES[r].icon), h('div', { class: 'res-txt' }, h('span', { class: 'res-name' }, RES[r].name), val, rate));
+      tile.dataset.stock = r;
+      tile.style.setProperty('--stock', RES[r].color);
       if (RES[r].capped) {
         const i = h('i');
         const cap = h('div', { class: 'res-cap' }, i);
@@ -405,6 +407,11 @@
     B.cls(status, 'ok', () => ui.statusText(s)[0] === 'SYSTÈMES NOMINAUX');
     B.text(anom, () => (s.anomaly.active ? 'ANOMALIE : ' + DS.ANOMALIES.find(a => a.id === s.anomaly.active).name.toUpperCase() : ''));
     B.hide(anom, () => !s.anomaly.active);
+    const sector = h('strong'), day = h('span');
+    B.text(sector, () => DS.sector(s.sector).name);
+    B.text(day, () => 'Jour ' + (1 + Math.floor(s.run.time / 60)));
+    wrap.append(h('div', { class: 'flight-line' }, img('radar'), sector, day));
+    B.cls(el, 'still', () => s.settings.motion === false);
     ui.floats = h('div', { class: 'floats' });
     wrap.append(ui.floats);
     // Le vaisseau est la cible : un indice discret tant qu'on n'a pas encore touché la scène.
@@ -439,7 +446,8 @@
     for (const a of ACTIONS) {
       const sub = h('small'), cd = h('i', { class: 'cd' });
       const btn = h('button', { class: 'act' + (a.main ? ' main' : ''), type: 'button', 'aria-label': a.name, onclick: () => ui.doAction(a.id) },
-        img(a.icon), h('span', { class: 'a-txt' }, h('b', null, ({scan:'Scanner',drill:'Forer',repair:'Réparer',vital:'Synthèse'}[a.id] || a.name)), sub), a.main ? h('span', { class: 'chev', 'aria-hidden': 'true' }, '›') : null,
+        a.main ? h('span', { class: 'reactor', 'aria-hidden': 'true' }, h('i')) : img(a.icon),
+        h('span', { class: 'a-txt' }, h('b', null, ({scan:'Scanner',drill:'Forer',repair:'Réparer',vital:'Synthèse'}[a.id] || a.name)), sub), a.main ? img(a.icon) : null,
         h('kbd', null, a.key), a.cd ? cd : null);
       B.text(sub, () => a.sub(s));
       // Le nom accessible annonce aussi le coût, le gain ou la recharge affichés sous le libellé.
@@ -1253,20 +1261,34 @@
     ui.pointer = null;
     const layer = ui.floats;
     if (!layer || ui.s.settings.particles === false || ui.scene.reduced) return;
-    const put = (txt, dy) => {
+    // Un retour par cible, même lors d'une rafale de récupérations.
+    const pulse = (target, frames) => {
+      if (!target || !target.animate) return;
+      if (target.pulse) target.pulse.cancel();
+      target.pulse = target.animate(frames, { duration: 330, easing: 'ease-out' });
+    };
+    const put = (txt, dy, resource) => {
       if (layer !== ui.floats) return;
-      const f = h('span', { class: 'float ' + kind }, txt);
+      const f = h('span', { class: 'float ' + resource }, txt);
       // Garder le gain visible même lorsque le toucher est au bord.
       const x = p ? p.x : 38 + Math.random() * 24;
       f.style.left = Math.max(24, Math.min(76, x)) + '%';
       f.style.top = Math.max(32, Math.min(72, (p ? p.y : 60) + dy)) + '%';
-      if (kind === 'metal' || kind === 'ice') f.prepend(img(kind));
+      if (RES[resource]) {
+        f.prepend(img(RES[resource].icon));
+        pulse($('res-bar').querySelector('[data-stock="' + resource + '"]'), [
+          { filter: 'brightness(2)' }, { filter: 'brightness(1)' }
+        ]);
+      }
+      if (resource === 'metal') pulse($('main').querySelector('.reactor'), [
+        { transform: 'scale(.84)' }, { transform: 'scale(1.09)' }, { transform: 'scale(1)' }
+      ]);
       if (layer.childElementCount >= 8) layer.firstChild.remove();
       layer.append(f);
       setTimeout(() => f.remove(), 1000);
     };
-    put(text, 0);
-    if (bonus) setTimeout(() => put(bonus, -8), 200);
+    put(text, 0, kind);
+    if (bonus) setTimeout(() => put(bonus, -14, 'data'), 200);
   });
   DS.on('unlock', tab => {
     ui.newTabs.add(tab);
