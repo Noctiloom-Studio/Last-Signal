@@ -259,6 +259,8 @@
     const name = h('h3'), sub = h('small'), pl = h('img', { alt: '' });
     sc.append(h('div', { class: 'sc-txt' }, name, sub, B.bar(() => (s.run.time % 60) / 60, '#46d8ff', true)), pl);
     B.text(name, () => DS.sector(s.sector).name);
+    // Le décor des marges suit le panorama du secteur.
+    B.style(document.body, '--panorama', () => 'url("../assets/fond-' + DS.sector(s.sector).planet + '-1.png")');
     B.text(sub, () => 'Cycle ' + (s.jumps + 1) + ' · Jour ' + (Math.floor(s.run.time / 60) + 1));
     B.attr(pl, 'src', () => DS.planetURL(DS.sector(s.sector).planet, 54, 3 + s.sector * 5));
     sc.onclick = () => { if (s.flags.nav) ui.go('nav'); };
@@ -1248,18 +1250,23 @@
     if (ui.tab !== 'ship') return;
     const p = ui.pointer;
     if (ui.scene) ui.scene.burst(kind, p && p.logical);
-    if (!ui.floats || (ui.s && ui.s.settings.particles === false)) return;
+    ui.pointer = null;
+    const layer = ui.floats;
+    if (!layer || ui.s.settings.particles === false || ui.scene.reduced) return;
     const put = (txt, dy) => {
-      if (!ui.floats) return;
+      if (layer !== ui.floats) return;
       const f = h('span', { class: 'float ' + kind }, txt);
-      f.style.left = (p ? p.x : 38 + Math.random() * 24) + '%';
-      f.style.top = ((p ? p.y : 52 + Math.random() * 14) + dy) + '%';
-      ui.floats.append(f);
+      // Garder le gain visible même lorsque le toucher est au bord.
+      const x = p ? p.x : 38 + Math.random() * 24;
+      f.style.left = Math.max(24, Math.min(76, x)) + '%';
+      f.style.top = Math.max(32, Math.min(72, (p ? p.y : 60) + dy)) + '%';
+      if (kind === 'metal' || kind === 'ice') f.prepend(img(kind));
+      if (layer.childElementCount >= 8) layer.firstChild.remove();
+      layer.append(f);
       setTimeout(() => f.remove(), 1000);
     };
     put(text, 0);
     if (bonus) setTimeout(() => put(bonus, -8), 200);
-    ui.pointer = null;
   });
   DS.on('unlock', tab => {
     ui.newTabs.add(tab);

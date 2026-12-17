@@ -906,31 +906,6 @@ body { display: grid; place-items: center; min-height: 0; }
   .game-shell .act kbd { display:block; right:4px; top:3px; padding:0 4px; border:1px solid #526574; border-radius:2px; background:#10171e99; color:#b6c4ce; }
 }
 
-/* Mode paysage compact (téléphone couché, fenêtre basse) : cadre pleine largeur, cockpit sur deux colonnes. */
-@media (orientation:landscape) and (max-height:520px) {
-  .game-shell { width:100%; height:100dvh; border:0; border-radius:0; box-shadow:none; }
-  .game-shell .top { flex-wrap:nowrap; gap:6px; padding-block:max(3px,env(safe-area-inset-top)) 3px; }
-  .game-shell .mobile-logo { display:none; }
-  .game-shell .res-bar { order:0; flex:1 1 0; min-width:0; display:grid; grid-template-columns:none; grid-auto-flow:column; grid-auto-columns:minmax(0,1fr); }
-  .game-shell .res-bar .res { grid-column:auto; flex-direction:column; align-items:center; text-align:center; gap:0; padding:3px 3px 5px; }
-  .game-shell .res-bar .res .res-name { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); }
-  .game-shell .res img.px { width:16px; height:16px; }
-  .game-shell .res-val { font-size:clamp(12px,2.2vw,15px); }
-  .game-shell .res-rate { font-size:10px; white-space:nowrap; }
-  .game-shell .top-tools { flex:0 0 auto; }
-  .game-shell .mobile-nav .nav-btn { flex-direction:row; gap:6px; min-height:44px; font-size:12px; }
-  .game-shell .mobile-nav .nav-btn img.px { width:22px; height:22px; }
-  .game-shell .toasts { left:auto; right:8px; width:min(360px,50%); }
-  .game-shell .game-content[data-view="ship"] > .main { grid-template-columns:minmax(0,1.15fr) minmax(0,1fr); grid-template-rows:auto auto 1fr; column-gap:6px; align-content:start; }
-  .game-shell .game-content[data-view="ship"] .scene-wrap { grid-column:1; grid-row:1 / -1; min-height:0; }
-  .game-shell .game-content[data-view="ship"] .actions { grid-column:2; grid-row:1; grid-template-columns:repeat(2,minmax(0,1fr)); }
-  .game-shell .game-content[data-view="ship"] .act { min-height:44px; padding-block:3px; }
-  .game-shell .game-content[data-view="ship"] .act.main { min-height:40px; }
-  .game-shell .game-content[data-view="ship"] .cockpit-vitals { grid-column:2; grid-row:2; }
-  .game-shell .game-content[data-view="ship"] .cockpit-context { grid-column:2; grid-row:3; align-self:start; }
-  .game-shell .game-content[data-view="ship"] .cockpit-context .btn { min-height:44px; }
-}
-
 /* ===== LS-06 : catalogues compacts en format mobile ===== */
 /* Le sous-titre répète le nom de l’onglet : on le retire pour faire tenir plusieurs cartes par page. */
 .game-shell .game-content:is([data-view="modules"],[data-view="research"],[data-view="exps"],[data-view="anomalies"]) .view-head p { display:none; }
@@ -953,7 +928,8 @@ body { display: grid; place-items: center; min-height: 0; }
   .game-shell .catalogue-page { min-height:96px; }
   .game-shell .catalogue-page .card:has(> .foot) { display:grid; grid-template-columns:minmax(0,1fr) auto; column-gap:10px; align-items:center; }
   .game-shell .catalogue-page .card:has(> .foot) > :not(.foot) { grid-column:1; }
-  .game-shell .catalogue-page .card:has(> .foot) > .foot { grid-column:2; grid-row:1 / span 6; flex-direction:column; align-items:stretch; justify-content:center; gap:6px; }
+  .game-shell .catalogue-page .card:has(> .foot) > .foot { grid-column:2; grid-row:2 / span 5; margin-top:0; align-self:center; flex-direction:column; align-items:stretch; justify-content:center; gap:6px; }
+  .game-shell .catalogue-page .card:has(> .foot) > .c-head { grid-column:1 / -1; }
   .game-shell .catalogue-page .card:has(> .foot) .c-head .desc { display:none; }
   .game-shell .catalogue-page .card:has(> .foot) .c-head .thumb { width:36px; height:36px; }
 }
@@ -1173,15 +1149,13 @@ body .mobile-nav .nav-btn, .game-shell .mobile-nav .nav-btn { font-size:11px; }
 .game-shell .game-content[data-view="modules"] .card .milestone { margin:0; }
 .game-shell .game-content[data-view="modules"] .card .milestone .bar { height:4px; }
 
-/* Paysage compact : le bandeau « prochain » est masqué (la place est comptée). */
-@media (orientation:landscape) and (max-height:520px) { .game-shell .next-goal { display:none; } }
 @media (prefers-reduced-motion:reduce) { .game-shell .scene-hint { animation:none; } }
 @media (max-height:640px) { .game-shell .scene-hint { display:none; } }
 
 /* Pont de commande : une rangée de stocks, scène extensible, commandes au pouce. */
-@media (min-height:521px), (orientation:portrait) {
+@media screen {
   .game-shell {
-    width:min(100%, 1440px); height:100dvh; border:0; border-radius:0;
+    width:min(100%, 480px); height:100dvh; border:0; border-radius:0;
     background:radial-gradient(ellipse at 70% 8%,#143149,transparent 58%),#070f1c;
     --g-line:#30475d; --g-accent:#64ecff;
   }
@@ -1191,12 +1165,12 @@ body .mobile-nav .nav-btn, .game-shell .mobile-nav .nav-btn { font-size:11px; }
     content:""; display:inline-block; width:4px; height:.85em; margin:0 20px 0 4px;
     background:#65efff; box-shadow:6px 0 #36accf,12px 0 #27607f; transform:skew(-20deg);
   }
-  .game-shell .res-bar { flex-wrap:nowrap; gap:4px; }
+  .game-shell .res-bar { display:flex; flex-wrap:nowrap; gap:4px; }
   .game-shell #res-bar .res {
     flex:1 1 0; min-width:0; max-width:none; min-height:48px; padding:3px 0;
     flex-direction:column; gap:1px; --g-cut:5px;
   }
-  .game-shell .res .res-val { font-size:clamp(11px,3.4vw,16px); }
+  .game-shell .res .res-val { font-size:clamp(11px,3.4cqw,16px); }
   .game-shell .res img.px { width:20px; height:20px; }
   .game-shell .game-content[data-view="ship"] { grid-template-rows:minmax(0,1fr); }
   .game-shell [data-view="ship"] > #main {
@@ -1229,7 +1203,7 @@ body .mobile-nav .nav-btn, .game-shell .mobile-nav .nav-btn { font-size:11px; }
     border-color:#ffdb8d; box-shadow:inset 0 2px #fff6,inset 0 -4px #b85619;
   }
   .game-shell .act.main img.px { width:36px; height:36px; }
-  .game-shell .act.main b { font-size:clamp(15px,4vw,20px); }
+  .game-shell .act.main b { font-size:clamp(15px,4cqw,20px); }
   .game-shell .game-content[data-view="ship"] .act.main small { display:block; font-size:13px; font-weight:700; }
   .game-shell .act.main .chev { display:none; }
   .game-shell .act.main:disabled { background:#243648; box-shadow:none; border-color:#405465; }
@@ -1237,64 +1211,93 @@ body .mobile-nav .nav-btn, .game-shell .mobile-nav .nav-btn { font-size:11px; }
   .game-shell .nav-btn.active { border:0; box-shadow:inset 0 3px #58edff; color:#9bf6ff; }
   .game-shell :is(.act,.btn,.next-goal,.nav-btn):focus-visible { outline:2px solid white; outline-offset:-4px; }
 }
-@media (max-height:680px) and (orientation:portrait) {
+@media (max-height:680px) {
   .game-shell [data-view="ship"] > #main { gap:4px; }
   .game-shell .game-content[data-view="ship"] .act { padding-block:3px; gap:1px; }
   .game-shell .act img.px { width:19px; height:19px; }
   .game-shell .cockpit-vital { padding-block:2px; }
 }
-@media (min-width:600px) and (min-height:521px) {
+@container (min-width:465px) {
   .game-shell #res-bar .res { flex-direction:row; gap:7px; }
   .game-shell .res img.px { width:26px; height:26px; }
-  .game-shell .next-goal .ng-l { display:inline; color:#c1cedb; }
+
   .game-shell .cockpit-context .btn, .game-shell .mobile-nav .nav-btn { font-size:13px; }
   .game-shell .act b { font-size:15px; }
   .game-shell .game-content[data-view="ship"] .act small { font-size:13px; }
   .game-shell .game-content:not([data-view="ship"]) { width:min(100%,780px); justify-self:center; }
 }
-@media (min-width:880px) and (min-height:521px) and (orientation:landscape) {
-  .game-shell .top, .game-shell .game-content, .game-shell .mobile-nav { padding-inline:clamp(12px,2vw,32px); }
-  .game-shell .top { gap:12px; padding-block:10px; }
-  .game-shell .mobile-logo { flex:none; }
-  .game-shell .res-bar { flex:1 1 0; order:0; gap:6px; }
-  .game-shell [data-view="ship"] > #main {
-    grid-template-columns:minmax(0,1fr) minmax(340px,32%);
-    grid-template-rows:auto minmax(0,1fr) auto;
-    grid-template-areas:"space goal" "space controls" "health tools";
-    gap:clamp(8px,1.3vw,20px);
-  }
-  .game-shell .game-content[data-view="ship"] .actions {
-    grid-template-columns:repeat(2,minmax(0,1fr)); grid-template-rows:1fr 1fr minmax(72px,.8fr); gap:10px;
-  }
-  .game-shell .act img.px { width:clamp(30px,5dvh,52px); height:auto; }
-  .game-shell .next-goal { flex-wrap:wrap; padding:10px 14px; }
-  .game-shell .next-goal .ng-l { order:-1; width:100%; text-transform:uppercase; letter-spacing:.12em; }
-  .game-shell .next-goal b { font-size:16px; }
-  .game-shell .cockpit-vital { font-size:14px; padding:8px; }
-  .game-shell .mobile-nav .nav-btn { flex-direction:row; gap:10px; }
-}
-@media (max-height:620px) and (orientation:portrait) {
+@media (max-height:620px) {
   .game-shell .cockpit-vital { grid-template-columns:16px 1fr; }
   .game-shell .cockpit-vital span:not(.num) { position:absolute; clip-path:inset(100%); }
   .game-shell .cockpit-vital .num { grid-column:2; }
   .game-shell .scene-hud { top:3px; left:6px; }
   .game-shell .hud-chip { font-size:11px; padding:2px 4px; }
 }
-@media (min-width:1150px) and (min-height:521px) {
-  .game-shell .sector-card .sc-txt { display:block; text-align:left; padding-inline:8px; }
-  .game-shell .sector-card h3 { font-size:13px; }
-  .game-shell .sector-card small { font-size:11px; }
-}
-/* Fenêtres basses : conserver les coûts complets et le raccourci clavier. */
-@media (min-width:880px) and (min-height:521px) and (max-height:620px) {
-  .game-shell [data-view="ship"] > #main { gap:6px; }
-  .game-shell .game-content[data-view="ship"] .actions { gap:5px; }
-  .game-shell .game-content[data-view="ship"] .act:not(.main) { flex-direction:row; padding:2px; }
-  .game-shell .act:not(.main) img.px { width:22px; }
-  .game-shell .game-content[data-view="ship"] .act:not(.main) small { font-size:11px; }
-  .game-shell .next-goal { padding:5px 10px; gap:4px; }
-}
 @media (max-width:359px) {
   .game-shell [data-view="modules"] .view-head { flex-direction:column; gap:3px; }
   .game-shell [data-view="modules"] .view-head h2 { font-size:15px; }
 }
+
+/* Cadre portrait commun au titre, au pont, aux catalogues et aux fenêtres. */
+@media (min-width:600px) {
+  body::before {
+    background:linear-gradient(90deg,#030a16a6,#040b19fa 49%,#040b19a6),
+      linear-gradient(#060f2088,#040818bb),var(--panorama,url("../assets/fond-terra-1.png")) center/cover #070f1c;
+  }
+  body .game-shell {
+    width:min(550px,65dvh); height:min(960px,100dvh - 24px);
+    border:1px solid #527d98; border-radius:14px;
+    box-shadow:0 0 0 4px #081321,0 0 0 5px #36536e,0 14px 80px 20px #000b;
+  }
+}
+@media (max-height:600px) {
+  body .game-shell { width:min(100%,370px); height:100dvh; border:0; border-radius:0; }
+}
+@media (max-height:559px) {
+  body .game-shell { height:568px; zoom:tan(atan2(100dvh,568px)); }
+}
+.game-shell .scene-wrap::after {
+  content:""; position:absolute; inset:0; pointer-events:none;
+  background:linear-gradient(180deg,#01081692,transparent 23%,transparent 80%,#02091c88);
+  box-shadow:inset 0 0 0 1px #8cecff44;
+}
+.game-shell :is(.scene-hud,.scene-hint,.floats) { z-index:2; }
+.game-shell .cockpit-context .btn {
+  background:linear-gradient(#1b354c,#0f2030); border-color:#385876;
+  box-shadow:inset 0 2px #87dbff23,inset 0 -3px #040e1b70;
+}
+.game-shell .game-content .actions .act:not(.main):enabled {
+  background:radial-gradient(ellipse at 50% 0,#295373,transparent 76%),linear-gradient(#142e45,#0a172a);
+  box-shadow:inset 0 2px #77deff55,inset 0 -3px #060f20;
+  border-color:#47718c;
+}
+.game-shell .actions .act:not(.main):enabled b { color:#b6f3ff; font-size:13px; }
+.game-shell .act.main:enabled::before,.game-shell .act.main:enabled::after {
+  content:""; position:absolute; width:8%; height:38%; top:31%; left:4%;
+  transform:skew(-22deg); background:repeating-linear-gradient(90deg,#80360866 0 4px,transparent 4px 8px);
+}
+.game-shell .act.main:enabled::after { left:auto; right:4%; transform:skew(22deg); }
+.game-shell .game-content .actions .act:enabled:active {
+  filter:brightness(1.3); box-shadow:inset 0 3px 8px #050a1c88;
+}
+.game-shell .card:has(.buy) {
+  background:linear-gradient(125deg,#203950,#0c1929 75%); border-color:#3e607b;
+}
+.game-shell .btn.green.buy:enabled {
+  background:linear-gradient(#72f5be,#2bc796 48%,#20ad85);
+  box-shadow:inset 0 2px #c5ffde88,inset 0 -4px #086450;
+}
+.game-shell .float {
+  display:flex; align-items:center; gap:5px; padding:4px 9px;
+  background:#041427ed; border:1px solid #8cdfef; border-radius:5px;
+  color:#edfcff; font-size:14px; animation:collect .92s ease-out forwards;
+}
+.game-shell .float.metal { color:#ffdf92; border-color:#ffbf55; }
+.game-shell .float img { width:21px; height:21px; }
+@keyframes collect {
+  0% { opacity:0; transform:translate(-50%,0) scale(.8); }
+  16% { opacity:1; transform:translate(-50%,-12px) scale(1.08); }
+  65% { opacity:1; transform:translate(-50%,-36px); }
+  100% { opacity:0; transform:translate(-50%,-56px); }
+}
+@media (prefers-reduced-motion:reduce) { .game-shell .float { animation:none; } }
