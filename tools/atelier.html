@@ -49,8 +49,11 @@
 <script src="../js/engine.js"></script>
 <script src="../js/pixelforge.js"></script>
 <script src="../js/sprites.js"></script>
+<script src="../js/coque.js"></script>
 <script src="../js/ship.js"></script>
+<script src="../js/equipage.js"></script>
 <script src="../js/scene.js"></script>
+<script src="../js/arche.js"></script>
 <script>
 'use strict';
 const $ = id => document.getElementById(id);
@@ -79,6 +82,7 @@ const STAGES = [
     s.signal.antenna = 3; s.specimen.found = true; s.specimen.level = 26; s.archives.shield = 3; s.jumps = 6; s.crew.total = 12;
   }]
 ];
+DS.arche.chargerSalles();
 const scenes = [];
 function addScene(parent, label, setup) {
   const s = DS.newState();
@@ -106,7 +110,7 @@ function loop(now) {
   const dt = Math.min(0.1, (now - last) / 1000);
   last = now;
   const still = !$('anim').checked;
-  for (const sc of scenes) { sc.reduced = still; sc.frame(dt); }
+  for (const sc of scenes) { sc.reduced = still; sc.setState(sc.state); sc.frame(dt); }
   for (const [cv, lvl] of specs) DS.drawSpecimen(cv.getContext('2d'), 128, 128, lvl, now / 1000, still);
   requestAnimationFrame(loop);
 }

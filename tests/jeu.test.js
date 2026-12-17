@@ -305,3 +305,142 @@ test('console : cadres à coins coupés, ressources en jauges tactiles, vaisseau
   assert.ok(/\[1, 10, 100, 'max'\]/.test(ui), 'sélecteur ×100 absent');
   assert.ok(/prefers-reduced-motion:reduce\) \{ \.game-shell \.scene-hint \{ animation:none/.test(bloc), 'mouvement réduit non respecté pour l’indice');
 });
+
+test('ARCHE-09 : chaque salle, raccourci et poste possède une illustration locale', () => {
+  const DS = chargerMoteur();
+  const document = { createElement: () => ({
+    style: {}, setAttribute() {}, append(enfant) { this.enfant = enfant; }
+  }) };
+  vm.runInNewContext(lire('js', 'arche.js'), { window: { DS }, document });
+  for (const module of DS.MODULES) {
+    const salle = DS.arche.art('salle-' + module.room);
+    assert.match(salle.enfant.style.backgroundImage, /salles\.webp/, module.name);
+  }
+  const noms = ['core', 'scan', 'drill', 'repair', 'vital', 'menu', 'cargo',
+    'solar', 'drone', 'collector', 'gloves', 'wrecks', 'beacon', 'cloud'];
+  for (const { id } of DS.TABS) {
+    if (id !== 'ship') noms.push(id);
+    if (!['ship', 'modules', 'journal'].includes(id)) noms.push('menu-' + id);
+  }
+  for (const role of DS.ROLES) noms.push(role.id);
+  for (const nom of noms) {
+    const { backgroundImage, backgroundPosition } = DS.arche.art(nom).enfant.style;
+    const chemin = backgroundImage.match(/^url\("(.+)"\)$/)[1];
+    assert.ok(existe(chemin), nom + ' : ' + chemin);
+    assert.doesNotMatch(backgroundPosition, /NaN|Infinity/, nom);
+  }
+  assert.ok(existe('assets', 'arche', 'pilotes.webp'));
+});
+
+test('ARCHE-09 : planches, titre et deux tuiles WebP pour chaque panorama', () => {
+  const fichiers = ['arche/icones', 'arche/salles', 'arche/coque', 'arche/blindage', 'title/reborn'];
+  for (const nom of fs.readdirSync(path.join(racine, 'assets'))) {
+    if (/^fond-[a-z]+-[12]\.png$/.test(nom)) fichiers.push('panoramas/' + nom.slice(0, -4));
+  }
+  for (const nom of fichiers) {
+    const data = fs.readFileSync(path.join(racine, 'assets', nom + '.webp'));
+    assert.equal(data.toString('ascii', 8, 12), 'WEBP', nom);
+  }
+});
+
+test('équipage en coupe, postes, binômes et mouvement réduit', () => {
+  const DS = chargerMoteur();
+  vm.runInNewContext(lire('js', 'equipage.js'), { window: { DS } });
+  const { repartir, avancer } = DS.equipage;
+  const salles = ['solar', 'lab', 'greenhouse', 'foundry'].map(id => ({ id, w: 44, h: 30 }));
+  const crew = { total: 4, roles: { engineer: 1, technician: 1, botanist: 1, scientist: 1 } };
+  assert.equal(repartir([], crew).length, 0);
+  assert.deepEqual(Object.fromEntries(repartir(salles, crew).map(w => [w.role, w.room.id])),
+    { engineer: 'foundry', technician: 'solar', botanist: 'greenhouse', scientist: 'lab' });
+  const duo = repartir(salles.slice(0, 1), crew);
+  assert.equal(duo.length, 2);
+  const poses = new Set();
+  for (let i=0; i<600; i++) {
+    duo.forEach(w => poses.add(avancer(w, 1/30)));
+    assert.ok(duo[0].x >= 8 && duo[1].x <= 36 && duo[1].x-duo[0].x >= 16);
+  }
+  assert.equal(poses.size, 6);
+  const avant = JSON.stringify(duo);
+  duo.forEach(w => avancer(w, 0));
+  assert.equal(JSON.stringify(duo), avant);
+});
+
+test('ARCHE-09 garde sa silhouette et toutes ses salles avec les recherches débloquées', () => {
+  const DS = chargerMoteur();
+  DS.makeRamp = () => {};
+  const ctx = { window: { DS } };
+  for (const f of ['coque.js', 'ship.js']) vm.runInNewContext(lire('js', f), ctx);
+  for (let n=0; n<=DS.MODULES.length; n++) {
+    const s = DS.newState();
+    for (const m of DS.MODULES.slice(0,n)) s.mods[m.id] = 60;
+    const avant = DS.shipSpec(s);
+    for (const recherche of DS.RESEARCH) s.research[recherche.id] = true;
+    s.signal.antenna = 3;
+    s.archives.shield = 3;
+    const apres = DS.shipSpec(s);
+    assert.deepEqual(apres,avant);
+    assert.ok(apres.drones <= 3);
+    const plan = DS.coque.plan(apres);
+    assert.equal(plan.rooms.filter(r => r.id !== 'empty').length,n);
+    assert.ok(plan.cols <= 6 && plan.W/plan.H < 3);
+    const positions = new Set();
+    for (const r of plan.rooms) {
+      assert.ok(r.x >= plan.bx && r.x+r.w <= plan.bx+plan.bodyW);
+      assert.ok(r.y >= plan.by && r.y+r.h <= plan.by+plan.bodyH);
+      positions.add([r.x,r.y].join(','));
+    }
+    assert.equal(positions.size,plan.rooms.length);
+    s.specimen.found = true;
+    s.specimen.level = 25;
+    assert.equal(DS.shipSpec(s).cocoon,4);
+  }
+});
+
+test('plein écran obligatoire, refus, annulation et reprise sans double démarrage', async () => {
+  const manifeste = JSON.parse(lire('manifest.webmanifest'));
+  assert.equal(manifeste.display, 'fullscreen');
+  assert.equal(manifeste.orientation, 'portrait');
+  const DS = {};
+  const actions = {};
+  const bouton = { focus() {} }, retour = {}, lien = {}, message = {};
+  const jeu = { classList: { toggle() {} } };
+  const panneau = {
+    hidden: true,
+    querySelector: selecteur => ({ p: message, '.retour': retour, a: lien })[selecteur] || bouton
+  };
+  const page = { requestFullscreen: () => Promise.reject(new Error('refus')) };
+  const document = {
+    documentElement: page,
+    getElementById: id => id === 'game-shell' ? jeu : panneau,
+    addEventListener: (nom, fn) => { actions[nom] = fn; }
+  };
+  const window = { DS, addEventListener(nom, fn) { actions[nom] = fn; } };
+  vm.runInNewContext(lire('js', 'plein-ecran.js'), {
+    document, window, navigator: {}, matchMedia: () => ({ matches: false })
+  });
+  let entrees = 0;
+  DS.pleinEcran.jouer(() => entrees++);
+  await Promise.resolve();
+  assert.equal(entrees, 0);
+  assert.equal(panneau.hidden, false);
+  assert.equal(jeu.inert, true);
+  actions.pageshow({ persisted: false });
+  assert.match(message.textContent, /refusé/);
+  retour.onclick();
+  document.fullscreenElement = page;
+  actions.fullscreenchange();
+  assert.equal(entrees, 0, 'la demande annulée ne doit plus démarrer la partie');
+  DS.pleinEcran.jouer(() => entrees++);
+  assert.equal(entrees, 1);
+  document.fullscreenElement = null;
+  actions.fullscreenchange();
+  assert.equal(jeu.inert, true);
+  assert.match(bouton.textContent, /Reprendre/);
+  page.requestFullscreen = () => { document.fullscreenElement = page; return Promise.resolve(); };
+  bouton.onclick();
+  actions.fullscreenchange();
+  await Promise.resolve();
+  assert.equal(jeu.inert, false);
+  assert.equal(panneau.hidden, true);
+  assert.equal(entrees, 1);
+});
