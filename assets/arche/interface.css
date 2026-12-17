@@ -299,3 +299,7 @@
   #game-shell #identity { gap:5px; padding-inline:2px; }
   #game-shell #identity > :last-child { display:none; }
 }
+
+/* Le vrai portrait Noctiloom garde la même emprise que le portrait du pilote. */
+#identity .pilot-photo { overflow:hidden; background:#0b1524; border:1px solid #718094; }
+#identity .pilot-photo img { display:block; width:100%; height:100%; object-fit:cover; image-rendering:auto; }

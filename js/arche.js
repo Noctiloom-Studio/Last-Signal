@@ -124,30 +124,81 @@
     return box;
   }
 
-  // Identité locale à la session, sans écriture dans la sauvegarde du jeu.
+  // Même identité que la bibliothèque et Aetherium. Le profil est distinct de la partie.
+  // Les aperçus ne doivent jamais lire ou modifier le profil de production.
   const profile = { name: 'Nova', portrait: 0 };
-  function pilot(n) {
+  const partageProfil = () => DS.partageSuccesAutorise?.(window.location) && !window.claude?.hot;
+  const profilCommun = () => partageProfil() ? window.NoctiloomProfil : null;
+  const compte = () => partageProfil() ? window.NoctiloomCompte : null;
+  function profilCourant() {
+    const p = profilCommun()?.obtenir();
+    return { name: p?.pseudo || (partageProfil() ? 'Nova' : profile.name),
+      portrait: profile.portrait, photo: p?.photo || '', couleur: p?.couleur || '' };
+  }
+  function pilot(n, p = null) {
     const icon = document.createElement('span');
     icon.className = 'pilot';
-    icon.style.backgroundImage = 'url("assets/arche/pilotes.webp")';
-    icon.style.backgroundPosition = n * 50 + '% center';
+    icon.setAttribute('aria-hidden', 'true');
+    if (p?.photo && profilCommun()?.photoValide(p.photo)) {
+      icon.className += ' pilot-photo';
+      const img = document.createElement('img');
+      img.alt = '';
+      img.src = p.photo;
+      icon.append(img);
+    } else {
+      icon.style.backgroundImage = 'url("assets/arche/pilotes.webp")';
+      icon.style.backgroundPosition = n * 50 + '% center';
+    }
+    if (p?.couleur) icon.style.borderColor = p.couleur;
     return icon;
   }
+  const boutonsProfil = new WeakMap();
   function bindProfile(button) {
+    const deja = boutonsProfil.get(button);
+    if (deja) { deja(); return; }
     const nick = button.querySelector('b');
     function refresh() {
-      nick.textContent = profile.name;
-      button.firstElementChild.replaceWith(pilot(profile.portrait));
-      button.setAttribute('aria-label', 'Profil de ' + profile.name + ' · Modifier');
+      const p = profilCourant();
+      nick.textContent = p.name;
+      button.firstElementChild.replaceWith(pilot(p.portrait, p));
+      button.setAttribute('aria-label', 'Profil de ' + p.name + ' · Modifier');
+      button.title = p.name;
     }
+    boutonsProfil.set(button, refresh);
     refresh();
+    // Les mises à jour distantes silencieuses sont annoncées par noctiloom:compte.
+    // Les modifications dans une autre fenêtre sont annoncées par storage.
+    for (const event of ['noctiloom:profil','noctiloom:compte','pageshow','focus'])
+      window.addEventListener(event, refresh);
+    window.addEventListener('storage', e => {
+      if (e.key === null || ['noctiloom:profil','noctiloom:compte','noctiloom:compte-uid'].includes(e.key)) refresh();
+    });
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
     button.onclick = () => {
+      const commun = profilCommun(), p = profilCourant();
+      const session = compte()?.etat?.();
+      // Le profil connecté se modifie dans la bibliothèque, qui gère notamment
+      // les pseudos uniques, les erreurs de synchronisation et la photo.
+      if (partageProfil() && (!commun || session?.connecte || session?.pret === false)) {
+        const body = document.createElement('div');
+        const info = document.createElement('p');
+        info.textContent = 'Pseudo actuel : ' + p.name + '. Votre identité Noctiloom est commune à vos jeux. Modifiez le pseudo et la photo dans votre profil de la bibliothèque.';
+        const lien = document.createElement('a');
+        lien.className = 'btn'; lien.href = '../#/profil'; lien.target = '_blank'; lien.rel = 'noopener';
+        lien.textContent = 'Modifier mon profil Noctiloom';
+        body.append(info, lien);
+        DS.ui.modal({ title: 'Profil Noctiloom', icon: 'crew', body, actions: [{label:'Fermer'}] });
+        return;
+      }
       let choice = profile.portrait;
       const body = document.createElement('div');
       body.className = 'identity-editor';
-      body.innerHTML = '<div role="group" aria-label="Portrait"></div><label>Pseudo<input maxlength="16" autocomplete="off" placeholder="Nova"></label><p>Ce profil reste actif pendant la session.</p>';
+      body.innerHTML = '<div role="group" aria-label="Portrait"></div><label>Pseudo<input maxlength="20" autocomplete="off" placeholder="Nova"></label><p></p>';
       const list = body.firstElementChild, input = body.querySelector('input');
-      input.value = profile.name;
+      body.querySelector('p').textContent = commun
+        ? 'Votre pseudo est partagé avec la bibliothèque Noctiloom et conservé sur cet appareil. Le portrait de pilote est un choix de session.'
+        : 'Aperçu : ce profil reste actif pendant la session.';
+      input.value = p.name;
       function select(n) {
         choice = n;
         [...list.children].forEach((el, i) => el.setAttribute('aria-pressed', String(n === i)));
@@ -164,7 +215,21 @@
       select(choice);
       DS.ui.modal({ title: 'Profil joueur', icon: 'crew', body, actions: [
         { label: 'Valider', cls: 'green', fn: () => {
-          profile.name = input.value.trim() || profile.name;
+          const nom = input.value.trim();
+          if (commun) {
+            // Si une connexion a eu lieu pendant l'ouverture du dialogue, ne
+            // jamais écrire un pseudo invité sur le compte qui vient d'arriver.
+            const actuel = compte()?.etat?.();
+            if (actuel?.connecte || actuel?.pret === false) {
+              DS.emit('toast', 'Compte Noctiloom détecté : modifiez votre profil dans la bibliothèque.', 'alert');
+              return;
+            }
+            const ancien = commun.obtenir();
+            if (!commun.pseudoValide(nom) || !commun.enregistrer({pseudo:nom,couleur:ancien?.couleur})) {
+              DS.emit('toast', 'Pseudo non enregistré : utilisez 2 à 20 caractères autorisés et vérifiez le stockage.', 'alert');
+              return;
+            }
+          } else profile.name = nom || profile.name;
           profile.portrait = choice;
           refresh();
         } }, { label: 'Annuler' }
