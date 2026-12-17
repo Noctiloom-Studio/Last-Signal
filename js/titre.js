@@ -71,7 +71,7 @@
   }
   function options(){
     const b=open('Options');
-    b.append(make('p','','Le décor du titre est fixe. Les réglages du jeu restent disponibles en partie.'),button('Sauvegarde par code',codes));finish();
+    b.append(make('p','','Le décor du titre est fixe. Les réglages du jeu restent disponibles en partie.'),button('Sauvegarde par code',codes),button('Sauvegarde du compte Noctiloom',()=>{close();opts.onCloud?.();}));finish();
   }
   function build(){
     if(root)return;

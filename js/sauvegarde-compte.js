@@ -119,14 +119,14 @@
   const sameDoc=(a,b)=>sameIdentity(a,b)&&a.existe===b.existe&&(!a.existe||(a.maj===b.maj&&a.contenu===b.contenu));
   DS.creerSauvegardeCompte = function({api,local,snapshot,install,notify=()=>{},cryptoApi=globalThis.crypto,now=()=>Date.now()}) {
     let busy=false,pending=null,lastAttempt=0,held=false,status='local';
-    const set=(v,msg='')=>{status=v;notify(v,msg);};
+    const set=(v,msg='')=>{if(status!==v||msg){status=v;notify(v,msg);}};
     const identity=()=>api?.identite?.();
     const guard=i=>{if(!sameIdentity(i,identity()))throw Error('Le compte a changé : opération annulée.');};
     const read=async()=>{
       const i=identity();if(!i)throw Error('Connectez-vous dans la bibliothèque Noctiloom.');
       const d=await api.lireSure(GAME);
       guard(i);
-      if(!d?.ok||!sameIdentity(i,d))throw Error('Lecture du compte impossible : aucune donnée modifiée.');
+      if(!d?.ok||!sameIdentity(i,d))throw Error(d?.raison==='permission-denied'?'Le compte refuse l’accès à cette sauvegarde (règles Firebase). Aucune donnée modifiée.':'Lecture du compte impossible : vérifiez la connexion. Aucune donnée modifiée.');
       const decoded=d.existe?await decoder(d.contenu,cryptoApi):null;
       guard(i);
       return {d,decoded};
@@ -138,7 +138,7 @@
       const e=await encoder(raw,cryptoApi);guard(expected);local.current();
       const out=await api.ecrireSure(GAME,e.contenu,expected);
       guard(expected);
-      if(!out?.ok||!sameIdentity(out,expected)||!Number.isSafeInteger(out.maj))throw Error(out?.raison==='conflit'?'La partie du compte a changé. Vérifiez les deux parties.':'Envoi impossible : sauvegarde locale conservée.');
+      if(!out?.ok||!sameIdentity(out,expected)||!Number.isSafeInteger(out.maj))throw Error(out?.raison==='conflit'?'La partie du compte a changé. Vérifiez les deux parties.':out?.raison==='permission-denied'?'Firebase refuse l’enregistrement de cette partie. Sauvegarde locale conservée.':'Envoi impossible : sauvegarde locale conservée.');
       remember(expected,out.maj,e.hash);
     }
     const fail=e=>{held=true;pending=null;set('attention',e.message||'Synchronisation suspendue.');};
@@ -148,7 +148,9 @@
         if(busy)return;
         const m=local.marker(), i=identity();
         if(!i)set('local');
-        else if(m&&(m.uid!==i.uid||m.pause||held))set('attention');
+        else if(!m&&!held)set('liaison');
+        else if(held||m?.uid!==i.uid||m?.pause)set('attention');
+        else if(status==='local'||status==='liaison')set('verification');
       },
       async inspecter(){
         if(busy)return null;
@@ -184,9 +186,9 @@
           set('ok');return true;
         }catch(e){fail(e);return false;}finally{busy=false;lastAttempt=now();}
       },
-      async automatique(){
+      async automatique(force=false){
         const m=local.marker(),i=identity();
-        if(busy||held||!m||m.pause||!i||i.uid!==m.uid||now()-lastAttempt<60000)return false;
+        if(busy||held||!m||m.pause||!i||i.uid!==m.uid||(!force&&now()-lastAttempt<60000))return false;
         lastAttempt=now();busy=true;set('sync');
         try{
           local.current();

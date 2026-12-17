@@ -89,3 +89,20 @@ test('refus de la copie de secours lors du changement de compte ne réattribue p
  await f.c.inspecter();assert.equal(await f.c.choisir('distant'),false);
  assert.equal(f.local.raw,avant);assert.equal(f.local.marker().uid,'a');assert.equal(f.local.marker().pause,true);
 });
+
+test('compte déjà connecté : liaison visible, aucun envoi avant accord, sauvegarde manuelle immédiate après liaison',async()=>{
+ const f=fixture();f.c.actualiserIdentite();assert.equal(f.c.status,'liaison');
+ assert.equal(await f.c.automatique(true),false);assert.equal(f.writes,0);
+ await f.c.inspecter();assert.equal(await f.c.choisir('local'),true);
+ assert.equal(await f.c.automatique(true),true);assert.equal(f.writes,2);
+ f.switchTo('b');f.c.actualiserIdentite();assert.equal(f.c.status,'attention');
+ assert.equal(await f.c.automatique(true),false);assert.equal(f.writes,2);
+});
+test('codec accepte une progression réelle : scan, récupération, passage du temps et reprise',async()=>{
+ const f=fixture(),s=f.state;
+ f.DS.scan(s);for(let n=0;n<100;n++)f.DS.tick(s,0.1,false);
+ s.savedAt=Date.now();
+ const enc=await f.DS.codecCompte.encoder(f.DS.serialize(s),webcrypto);
+ const dec=await f.DS.codecCompte.decoder(enc.contenu,webcrypto);
+ assert.equal(dec.state.flags.scanned,true);assert.equal(dec.state.stats.time,s.stats.time);
+});
