@@ -72,3 +72,20 @@ test('partie distante illisible : blocage même sur demande manuelle',async()=>{
  const f=fixture();f.remote={contenu:'{}',maj:12};assert.equal(await f.c.inspecter(),null);
  assert.equal(await f.c.choisir('local'),false);assert.equal(f.writes,0);assert.equal(f.installed,0);
 });
+
+test('restauration depuis un autre compte conserve le lien précédent dans la copie de secours',async()=>{
+ const f=fixture();await f.c.inspecter();await f.c.choisir('local');assert.equal(f.local.marker().uid,'a');
+ f.switchTo('b');const r=f.DS.newState();r.stats.jumps=2;
+ f.remote={contenu:(await f.DS.codecCompte.encoder(f.DS.serialize(r),webcrypto)).contenu,maj:4};
+ const choix=await f.c.inspecter();assert.equal(choix.autreCompte,true);
+ assert.equal(await f.c.choisir('distant'),true);assert.equal(f.local.marker().uid,'b');
+ assert.equal(JSON.parse(f.store.getItem(backup)).marker.uid,'a');
+ f.local.restoreBackup();assert.equal(f.local.marker().uid,'a');assert.equal(f.local.marker().pause,true);
+});
+test('refus de la copie de secours lors du changement de compte ne réattribue pas la partie',async()=>{
+ const f=fixture();await f.c.inspecter();await f.c.choisir('local');f.switchTo('b');
+ const r=f.DS.newState();r.stats.jumps=8;f.remote={contenu:(await f.DS.codecCompte.encoder(f.DS.serialize(r),webcrypto)).contenu,maj:8};
+ const avant=f.local.raw,set=f.store.setItem;f.store.setItem=(k,v)=>{if(k===backup)throw Error('quota');set(k,v);};
+ await f.c.inspecter();assert.equal(await f.c.choisir('distant'),false);
+ assert.equal(f.local.raw,avant);assert.equal(f.local.marker().uid,'a');assert.equal(f.local.marker().pause,true);
+});

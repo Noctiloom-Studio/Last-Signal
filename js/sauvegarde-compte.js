@@ -48,7 +48,7 @@
       throw Error('Partie du compte incompatible ou endommagée.');
     const clean=DS.sanitize(v);
     // Refuser une restauration qui ferait disparaître des compteurs ou des modules.
-    for(const k of ['mods','research','archives','crew','stats','signal','anomaly','sector','jumps','echoes','echoesEarned'])
+    for(const k of ['mods','research','archives','crew','stats','signal','anomaly','specimen','res','run','hull','obj','sector','jumps','echoes','echoesEarned'])
       if(canonical(v[k])!==canonical(clean[k])) throw Error('Progression du compte incohérente.');
     return clean;
   }
@@ -144,6 +144,12 @@
     const fail=e=>{held=true;pending=null;set('attention',e.message||'Synchronisation suspendue.');};
     return {
       get status(){return status},get busy(){return busy},
+      actualiserIdentite(){
+        if(busy)return;
+        const m=local.marker(), i=identity();
+        if(!i)set('local');
+        else if(m&&(m.uid!==i.uid||m.pause||held))set('attention');
+      },
       async inspecter(){
         if(busy)return null;
         busy=true;pending=null;held=true;set('sync');
@@ -170,7 +176,7 @@
           }else{
             if(!fresh.decoded)throw Error('Le compte ne contient aucune partie.');
             // Le marqueur reste en pause même si une écriture locale échoue.
-            local.setMarker({uid:p.d.uid,pause:true});
+            local.pause();
             guard(p.d);
             install(fresh.decoded.state);
             remember(p.d,p.d.maj,fresh.decoded.hash);

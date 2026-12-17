@@ -185,6 +185,7 @@
         else { cloudInit(); lastTick = Math.max(lastTick, Date.now() - 12 * 3600 * 1000); }
       });
       window.addEventListener('pagehide', writeLocal);
+      if(compteAutorise())window.addEventListener('noctiloom:compte',()=>cloud.actualiserIdentite());
       cloudInit();
     }
     // Entre dans le jeu : masque l'écran-titre, rapport hors-ligne si reprise, puis boucles.
