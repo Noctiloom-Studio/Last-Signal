@@ -21,8 +21,8 @@
   ];
   const cache = new Map();
   // Une seule fabrication par tenue et par pose, indépendamment du nombre de salles.
-  function sprite(role, pose) {
-    const cle = role + pose;
+  function sprite(role, pose, geste) {
+    const cle = role + pose + geste;
     if (cache.has(cle)) return cache.get(cle);
     const cv = document.createElement('canvas');
     cv.width = 16;
@@ -45,10 +45,19 @@
     bloc(2,8,10,6,'#'); bloc(2,9,2,4,'s'); bloc(2,10,2,2,'d');
     bloc(5,9,6,4,'a'); bloc(8,10,3,2,'n'); bloc(9,10,2,1,'t');
     bloc(5,13,6,1,'n'); bloc(9,13,1,1,'w');
-    // Lecture de la tablette au bout du trajet.
+    // Au poste de travail, le geste et l’outil dépendent de la tenue.
     if (pose === 5) {
-      bloc(12,7,4,6,'#'); bloc(13,8,2,3,'b'); bloc(13,8,2,1,'t');
-      bloc(11,11,3,2,'w');
+      if (role === 'engineer') {
+        bloc(13,7-geste,2,6,'#'); bloc(12,6-geste,4,3,'s');
+        bloc(13,6-geste,2,1,'n'); bloc(11,10-geste,4,2,'w');
+      } else if (role === 'botanist') {
+        bloc(12,10+geste,4,3,'n'); bloc(14,7+geste,1,4,'a');
+        bloc(12,8+geste,2,2,'d'); bloc(15,7+geste,1,2,'a');
+        bloc(11,11+geste,3,2,'w');
+      } else {
+        bloc(12,7,4,6,'#'); bloc(13,8,2,3,'b'); bloc(13,8+geste,2,1,'t');
+        bloc(11,11-geste,3,2,'w');
+      }
     } else {
       bloc(10-pas,10,3,4,'#'); bloc(11-pas,11,1,2,'s');
     }
@@ -82,7 +91,11 @@
         const indice = libres.findIndex(salle => w.ids.includes(salle.id));
         if (indice >= 0) w.room = libres.splice(indice,1)[0];
       }
-      for (const w of groupe) w.room ||= libres.shift();
+      // Répartir les personnes libres entre les ponts, même sur une grande nef.
+      const attente = groupe.filter(w => !w.room);
+      attente.forEach((w,i) => {
+        w.room = libres[Math.floor((i+0.5)*libres.length/attente.length)];
+      });
     }
     const binomes = new Set(personnes.slice(salles.length).map(w => w.room));
     return personnes.map(({room,role},i) => {
@@ -111,9 +124,11 @@
 
   function peindre(c, personnes, ox, oy, dt) {
     for (const w of personnes) {
-      const image = sprite(w.role, avancer(w,dt));
+      const pose = avancer(w,dt);
+      const geste = pose === 5 ? Math.floor(w.pause*3)%2 : 0;
+      const image = sprite(w.role,pose,geste);
       c.save();
-      c.translate(ox+w.room.x+Math.round(w.x), oy+w.room.y+w.room.h-2);
+      c.translate(ox+w.room.x+Math.round(w.x*2)/2, oy+w.room.y+w.room.h-2);
       c.scale(w.dir,1);
       c.fillStyle = 'rgba(0,5,16,.75)';
       c.fillRect(-6,-1,12,2);

@@ -77,6 +77,10 @@
 #game-shell .flight-line { display:flex; flex-direction:column; align-items:start; gap:0; inset:0 auto auto 0; padding:8px 11px; background:none; border:0; pointer-events:auto; z-index:3; max-width:76%; color:white; text-shadow:0 2px 3px black; text-align:left; }
 .flight-line strong { font:italic 700 clamp(16px,5cqw,24px) var(--font-px); }
 #game-shell .flight-line span { margin:0; color:#55fafe; font-size:12px; text-transform:uppercase; }
+@container (min-aspect-ratio: 9/5) {
+  #game-shell .flight-line { flex-direction:row; align-items:baseline; gap:9px; padding:3px 10px 12px; max-width:100%; }
+  .flight-line strong { font-size:clamp(14px,4cqw,18px); }
+}
 #game-shell .scene-hud { top:auto; bottom:5px; left:6px; right:96px; gap:3px; }
 #game-shell .scene-hud .ok { display:none; }
 #game-shell .scene-hud .hud-chip:first-child { color:#eee; border:none; background:none; text-shadow:0 1px 3px black; }

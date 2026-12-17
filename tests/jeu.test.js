@@ -333,7 +333,7 @@ test('ARCHE-09 : chaque salle, raccourci et poste possède une illustration loca
 });
 
 test('ARCHE-09 : planches, titre et deux tuiles WebP pour chaque panorama', () => {
-  const fichiers = ['arche/icones', 'arche/salles', 'arche/coque', 'title/reborn'];
+  const fichiers = ['arche/icones', 'arche/salles', 'arche/coque', 'arche/blindage', 'title/reborn'];
   for (const nom of fs.readdirSync(path.join(racine, 'assets'))) {
     if (/^fond-[a-z]+-[12]\.png$/.test(nom)) fichiers.push('panoramas/' + nom.slice(0, -4));
   }
@@ -363,4 +363,35 @@ test('équipage en coupe, postes, binômes et mouvement réduit', () => {
   const avant = JSON.stringify(duo);
   duo.forEach(w => avancer(w, 0));
   assert.equal(JSON.stringify(duo), avant);
+});
+
+test('ARCHE-09 garde sa silhouette et toutes ses salles avec les recherches débloquées', () => {
+  const DS = chargerMoteur();
+  DS.makeRamp = () => {};
+  const ctx = { window: { DS } };
+  for (const f of ['coque.js', 'ship.js']) vm.runInNewContext(lire('js', f), ctx);
+  for (let n=0; n<=DS.MODULES.length; n++) {
+    const s = DS.newState();
+    for (const m of DS.MODULES.slice(0,n)) s.mods[m.id] = 60;
+    const avant = DS.shipSpec(s);
+    for (const recherche of DS.RESEARCH) s.research[recherche.id] = true;
+    s.signal.antenna = 3;
+    s.archives.shield = 3;
+    const apres = DS.shipSpec(s);
+    assert.deepEqual(apres,avant);
+    assert.ok(apres.drones <= 3);
+    const plan = DS.coque.plan(apres);
+    assert.equal(plan.rooms.filter(r => r.id !== 'empty').length,n);
+    assert.ok(plan.cols <= 6 && plan.W/plan.H < 3);
+    const positions = new Set();
+    for (const r of plan.rooms) {
+      assert.ok(r.x >= plan.bx && r.x+r.w <= plan.bx+plan.bodyW);
+      assert.ok(r.y >= plan.by && r.y+r.h <= plan.by+plan.bodyH);
+      positions.add([r.x,r.y].join(','));
+    }
+    assert.equal(positions.size,plan.rooms.length);
+    s.specimen.found = true;
+    s.specimen.level = 25;
+    assert.equal(DS.shipSpec(s).cocoon,4);
+  }
 });

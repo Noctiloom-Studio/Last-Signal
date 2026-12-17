@@ -27,7 +27,7 @@ const ASSETS = new URL('assets/', self.registration.scope).href;
 self.addEventListener('fetch', (e) => {
   const req = e.request;
   if (req.method !== 'GET' || new URL(req.url).origin !== self.location.origin) return;
-  const image = req.url.startsWith(ASSETS) && req.url.endsWith('.webp');
+  const image = req.url.startsWith(ASSETS) && new URL(req.url).pathname.endsWith('.webp');
   e.respondWith((async () => {
     const cache = await caches.open(CACHE).catch(() => null);
     if (!cache) return fetch(req);

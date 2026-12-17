@@ -1,107 +1,149 @@
-/* Habillage modulaire de l’ARCHE-09. Toutes les mesures sont en pixels logiques.
-   Les extrémités ont une taille fixe. Seuls les rails s’allongent avec les salles. */
+/* Coque en coupe. Les trois formats utilisent la même silhouette et le même
+   encadrement de soute. Les baies fermées sont recouvertes par le blindage. */
 'use strict';
 (function (DS) {
-  if (typeof document === 'undefined' || typeof Image === 'undefined') return;
-  const sprite = new Image();
-  sprite.decoding = 'async';
-  sprite.src = new URL('../assets/arche/coque.webp', document.currentScript.src).href;
+  function texture(nom) {
+    if (typeof document === 'undefined' || typeof Image === 'undefined') return null;
+    const image = new Image();
+    image.decoding = 'async';
+    image.src = new URL('../assets/arche/' + nom, document.currentScript.src).href;
+    return image;
+  }
+  const coque = texture('coque.webp?nef=2');
+  const blindage = texture('blindage.webp');
+  const charge = image => !!(image?.complete && image.naturalWidth);
 
-  function peindre(surface, echelle, spec, bx, by, largeur, salles) {
-    if (!surface) return;
-    const c = surface.getContext('2d');
-    const nez = bx + largeur;
-    c.save();
-    c.scale(echelle, echelle);
-    c.imageSmoothingEnabled = true;
-    c.imageSmoothingQuality = 'high';
-    const bloc = (x, y, w, h, teinte) => { c.fillStyle = teinte; c.fillRect(x, y, w, h); };
-    // La planche est encodée en WebP à partir d'une grille de 2172 × 724.
-    const k = sprite.naturalWidth / 2172;
-    const morceau = (x, y, w, h, dx, dy, dw, dh) =>
-      c.drawImage(sprite, x*k, y*k, w*k, h*k, dx, dy, dw, dh);
+  function plan(spec) {
+    const n = spec.rooms.length;
+    const cols = n <= 8 ? 4 : n <= 10 ? 5 : 6;
+    const rangs = n <= 10 ? 2 : 3;
+    const {w,h} = DS.SHIP_ROOM;
+    const pasX = w+2, pasY = h+2;
+    const bodyW = cols*pasX, bodyH = rangs*pasY;
+    // Le centre peut gagner deux colonnes et un pont. La proue et la poupe
+    // conservent leurs détails et grandissent ensemble à chaque changement.
+    const bx = [92, 102, 132][cols-4];
+    const by = [55, 59, 78][cols-4];
+    const W = bx + bodyW + Math.round(bx*1.58);
+    const H = by + bodyH + Math.round(by*0.75);
+    const rooms = Array.from({length: cols*rangs}, (_,i) => ({
+      x: bx + (i%cols)*pasX+1, y: by + Math.floor(i/cols)*pasY+1,
+      w, h, id: spec.rooms[i] || 'empty', tier: spec.roomTiers?.[i] || 0
+    }));
+    const engines = [0.105, 0.53, 0.95].map(k => ({
+      x: Math.round(bx*0.17), y: by + Math.round(bodyH*k), h: Math.round(bodyH*0.21)
+    }));
+    return {bx, by, bodyW, bodyH, W, H, rooms, engines, cols};
+  }
 
-    c.clearRect(0, 0, bx, surface.height/echelle);
-    c.clearRect(bx, by-3, largeur, 15);
-    c.clearRect(bx, by+81, largeur, 23);
-    // Moteurs et verrière. La foreuse, la perche et les pinces se trouvent devant le nez.
-    morceau(0, 0, 449, 647, 0, by-54, bx, 162);
-    c.globalCompositeOperation = 'destination-over';
-    morceau(1548, 0, 624, 620, nez, by-54, 138, 155);
-    c.globalCompositeOperation = 'source-over';
-    // Pont, vitres et quille. Conserver la largeur de la passerelle sur les longues coques.
-    const pont = Math.min(largeur, 216);
-    if (largeur > pont) {
-      morceau(526, 0, 386, 330, bx, by-55, largeur-pont, 67);
-    }
-    morceau(449, 0, 1099, 330, nez-pont, by-55, pont, 67);
-    morceau(449, 470, 1099, 135, bx, by+81, largeur, 27);
-    // Deux longerons verticaux, raccords de cuivre et voyants de sas.
-    for (const x of [bx-3, nez-3]) {
-      bloc(x, by+6, 6, 81, '#101725');
-      bloc(x+1, by+9, 4, 75, '#61718a');
-      bloc(x+2, by+10, 2, 73, '#253144');
-      for (const y of [by+10, by+42, by+76]) {
-        bloc(x, y, 6, 6, '#121d30');
-        bloc(x+1, y+1, 4, 2, '#d6dfeb');
-        bloc(x+1, y+4, 4, 1, '#ffa333');
-      }
-    }
-    if (spec.armor) {
-      for (let x=bx+7; x<nez-24; x+=26) {
-        for (const y of [by+7,by+81]) {
-          bloc(x,y,23,4,'#101623'); bloc(x+1,y,21,2,'#ced4db'); bloc(x+3,y+2,12,1,'#da651f');
-        }
-      }
-    }
-    if (spec.plasma) for (const y of [by+8,by+83]) bloc(bx+4,y,largeur-8,1,'#f156cc');
-    if (spec.ring) {
+  function enveloppe(c, nef) {
+    const {W,H,bx,by,bodyW,bodyH} = nef;
+    if (!charge(coque)) {
+      // Silhouette de secours pendant le chargement ou hors connexion.
+      c.fillStyle = '#273348';
       c.beginPath();
-      c.ellipse(bx-14,by+46,8,59,0,0,Math.PI*2);
-      c.lineWidth=5; c.strokeStyle='#12172b'; c.stroke();
-      c.lineWidth=3; c.strokeStyle='#689abb'; c.stroke();
-      c.lineWidth=1; c.strokeStyle='#8cffff'; c.stroke();
+      c.moveTo(6,by-9); c.lineTo(bx*0.45,14); c.lineTo(bx+bodyW,by-11);
+      c.lineTo(W-6,by+bodyH*0.43); c.lineTo(bx+bodyW,by+bodyH+10);
+      c.lineTo(bx*0.5,H-12); c.lineTo(6,by+bodyH+8);
+      c.closePath(); c.fill();
+      return;
     }
-    for (let i=0; i<spec.batteries; i++) {
-      const x=bx-40+(i>>1)*16, y=by+(i%2 ? 72 : 14);
-      bloc(x,y,14,7,'#1a2331');
-      for (let n=0;n<3;n++) bloc(x+2+n*4,y+2,2,3,'#ffde57');
+    // Découpes sur les bords intérieurs du cadre, dans la grille d'origine.
+    const sx = [0,470,1430,2172], sy = [0,251,536,724];
+    const dx = [0,bx,bx+bodyW,W], dy = [0,by,by+bodyH,H];
+    const k = coque.naturalWidth/2172;
+    for (let j=0; j<3; j++) for (let i=0; i<3; i++) {
+      c.drawImage(coque, sx[i]*k, sy[j]*k, (sx[i+1]-sx[i])*k, (sy[j+1]-sy[j])*k,
+        dx[i],dy[j],dx[i+1]-dx[i],dy[j+1]-dy[j]);
     }
-    for (let i=0;i<spec.jumps;i++) {
-      bloc(nez+12+i*4,by+51,2,4,i<spec.emissions*6 ? '#ffc057' : '#f5ffff');
+  }
+
+  function panneaux(c, nef) {
+    const {rooms,cols,bodyW} = nef;
+    for (let i=0; i<rooms.length; i+=cols) {
+      const debut = rooms.slice(i,i+cols).find(r => r.id === 'empty');
+      if (!debut) continue;
+      const x = debut.x-1, y = debut.y-1, w = nef.bx+bodyW-x, h = debut.h+2;
+      if (!charge(blindage)) {
+        c.fillStyle = '#37445a'; c.fillRect(x,y,w,h-1);
+        continue;
+      }
+      const k = blindage.naturalWidth/2172;
+      if (w === bodyW && (i === 0 || rooms[0].id !== 'empty')) {
+        c.drawImage(blindage,0,0,2172*k,365*k,x,y,w,h);
+      } else {
+        const largeur = Math.round(2172*w/bodyW);
+        c.drawImage(blindage,(2172-largeur)*k,368*k,largeur*k,356*k,x,y,w,h);
+      }
     }
-    // Volets étanches des emplacements libres. Les modules construits et les
-    // voyants de niveau conservent leurs coordonnées, y compris au dernier palier.
-    for (const rm of salles) {
-      if (rm.id !== 'empty') continue;
-      const x=rm.x, y=rm.y;
-      bloc(x,y,44,30,'#090f1e');
-      bloc(x+1,y+1,42,27,'#364661');
-      for (let i=0;i<6;i++) {
-        bloc(x+2,y+2+4*i,40,4,'#1d2b42');
-        bloc(x+2,y+2+4*i,40,1,'#425067');
-        bloc(x+3,y+5+4*i,38,1,'#101728');
+  }
+
+  function peindre(nef) {
+    const cv = document.createElement('canvas');
+    cv.width = nef.W*2;
+    cv.height = nef.H*2;
+    const c = cv.getContext('2d');
+    c.save();
+    c.scale(2,2);
+    c.imageSmoothingQuality = 'high';
+    enveloppe(c,nef);
+    panneaux(c,nef);
+    for (const rm of nef.rooms) {
+      if (rm.id === 'empty') continue;
+      const {x,y,w,h} = rm;
+      c.fillStyle = '#090f1a'; c.fillRect(x-1,y-1,w+2,h+2);
+      c.fillStyle = '#354355'; c.fillRect(x,y,w,h);
+      c.fillStyle = '#101826'; c.fillRect(x+1,y+1,w-2,h-2);
+      if (!DS.arche?.sallesPretes) {
+        const f = new DS.Forge(w,h);
+        DS.drawRoom(f,0,0,w,h,rm.id,7,rm.tier);
+        c.drawImage(f.render(),x,y,w,h);
       }
-      for (const a of [x+3,x+37]) {
-        bloc(a,y+2,4,25,'#0e1626'); bloc(a,y+3,2,22,'#647791');
-        bloc(a,y+8,4,8,'#24314a'); bloc(a,y+10,3,2,'#d67c37');
-      }
-      bloc(x+16,y+25,12,2,'#6a8faf');
+      c.fillStyle = '#62718a'; c.fillRect(x+1,y+h-3,w-2,1);
+      c.fillStyle = DS.ROOMS[rm.id].light;
+      for (let i=0; i<rm.tier; i++) c.fillRect(x+3+i*4,y+h-2,3,1);
     }
-    // Au départ, écusson de la nef sur le capot des baies encore fermées.
-    if (!spec.rooms.length) {
-      const x=bx+largeur/2;
-      for (const [w,h,color] of [[112,24,'#0b1120'],[108,22,'#98a6bb'],[106,20,'#253045'],[100,16,'#101726']]) {
-        bloc(x-w/2,by+46-h/2,w,h,color);
+    c.restore();
+    DS.arche?.peindreSalles(cv,nef.rooms,2);
+    return cv;
+  }
+  // L'activité des postes reste derrière les astronautes et à l'intérieur des baies.
+  function animerSalles(c, salles, ox, oy, t) {
+    if (!t) return;
+    c.save();
+    c.globalCompositeOperation = 'lighter';
+    for (const salle of salles) {
+      if (salle.id === 'empty') continue;
+      const x = ox+salle.x, y = oy+salle.y;
+      const phase = t*1.6 + salle.x*0.3 + salle.y;
+      c.fillStyle = DS.ROOMS[salle.id].light;
+      c.globalAlpha = 0.06 + 0.045*Math.sin(phase);
+      c.fillRect(x+3,y+2,38,3);
+      c.globalAlpha = 0.66;
+      switch (salle.id) {
+        case 'cryo': case 'oxygen': case 'lab':
+          for (let i=0; i<3; i++) {
+            const bulle = Math.floor((phase*4+i*8)%15);
+            c.fillRect(x+10+11*i,y+21-bulle,1,2);
+          }
+          break;
+        case 'solar': case 'foundry': case 'fusion':
+          c.globalAlpha = 0.14 + 0.12*Math.sin(phase*3);
+          c.fillRect(x+19,y+6,6,14);
+          c.fillRect(x+21,y+8,2,10);
+          break;
+        case 'array': case 'quantum': case 'nanites':
+          c.globalAlpha = 0.32;
+          c.fillRect(x+8,y+5+Math.floor((phase*4)%16),28,1);
+          break;
       }
-      for (const sign of [-1,1]) {
-        for (let i=0;i<3;i++) bloc(x+sign*(37+i*5)-1,by+41,3,10-i*2,'#ff8b27');
-      }
-      c.fillStyle='#ffecc9'; c.textAlign='center'; c.font='bold 12px monospace';
-      c.fillText('ARCHE-09',x,by+50);
     }
     c.restore();
   }
 
-  DS.coque = { get prete() { return sprite.complete && sprite.naturalWidth > 0; }, peindre };
+  DS.coque = {
+    plan, peindre, animerSalles,
+    get prete() { return charge(coque); },
+    get panneauxPrets() { return charge(blindage); }
+  };
 })(window.DS);
