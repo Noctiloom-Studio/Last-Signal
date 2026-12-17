@@ -1107,6 +1107,10 @@
           try { navigator.clipboard.writeText(code).then(done, () => DS.emit('toast', 'Copiez le code sélectionné ci-dessous.', '')); } catch (e) { DS.emit('toast', 'Copiez le code sélectionné ci-dessous.', ''); }
         } }, 'Copier le code')),
       exportBox,
+      h('div',{class:'opt-row'},h('div',null,h('h4',null,'Compte Noctiloom'),h('p',null,'Lier, comparer ou reprendre une partie sur un autre appareil.')),h('button',{class:'btn',type:'button',onclick:()=>{ui.closeModal();void DS.cloudManage();}},'Gérer')),
+      h('button',{class:'btn dark',type:'button',onclick:()=>DS.cloudPause()},'Suspendre la synchronisation'),
+      h('button',{class:'btn dark',type:'button',onclick:()=>ui.confirm({title:'Restaurer la copie de secours ?',icon:'cloud',body:'<p>La partie active sera remplacée par la copie précédente. Exportez-la avant de confirmer.</p>',ok:'Restaurer',fn:()=>DS.cloudRestoreBackup()})},'Restaurer la copie de secours'),
+      h('button',{class:'btn dark',type:'button',onclick:()=>DS.cloudRaw()},'Données locales originales'),
       h('div', { class: 'opt-row' }, h('div', null, h('h4', null, 'Importer'), h('p', null, 'Remplace la partie actuelle.')),
         h('button', { class: 'btn', type: 'button', onclick: () => ui.confirmImport(importBox.value) }, 'Importer')),
       importBox);
@@ -1272,7 +1276,7 @@
     $('game-content').scrollTop = 0;
     showMenu(false);
   };
-  ui.cloudText = () => ({ local: 'Sauvegarde locale dans ce navigateur.', sync: 'Synchronisation avec votre compte…', ok: 'Sauvegarde aussi enregistrée sur votre compte.', off: 'Sauvegarde du compte indisponible : sauvegarde locale uniquement.', readonly: 'Accès en lecture seule : sauvegarde locale uniquement.' }[ui.cloud] || '');
+  ui.cloudText = () => ({ local: 'Sauvegarde locale dans ce navigateur.', sync: 'Synchronisation avec votre compte…', ok: 'Sauvegarde aussi enregistrée sur votre compte.', attention: 'Synchronisation suspendue : ouvrez Gérer pour choisir la partie à garder.', off: 'Sauvegarde du compte indisponible : sauvegarde locale uniquement.', readonly: 'Accès en lecture seule : sauvegarde locale uniquement.' }[ui.cloud] || '');
 
   // Hauteur de la barre du haut, utilisée pour placer les notifications juste en dessous.
   function watchTopHeight() {

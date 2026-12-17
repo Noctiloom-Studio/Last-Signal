@@ -1,6 +1,6 @@
 # Last Signal — intégration du compte Noctiloom
 
-**Proposition du 17 décembre 2026 — à valider par le propriétaire avant tout changement de sauvegarde.**
+**Plan validé par le propriétaire le 17 décembre 2026. Implémentation sur la branche firebase-integration ; aucune activation publique avant recette réelle.**
 Suivi : [Nexus #33](https://github.com/Noctiloom-Studio/Noctiloom-Nexus/issues/33), T-028 du tableau de coordination.
 
 ## État constaté

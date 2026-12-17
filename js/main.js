@@ -4,9 +4,16 @@
   const KEY = 'dernier-signal-save';
   const ui = DS.ui;
   let s = null;
+  const stockage = { getItem:k=>window.localStorage.getItem(k), setItem:(k,v)=>window.localStorage.setItem(k,v) };
+  const locale = DS.creerPartieLocale(stockage);
+  const compte = window.NoctiloomCompte;
+  const compteAutorise = () => DS.partageSuccesAutorise?.(window.location) && !window.claude?.hot;
   let dernierControleSucces = 0;
   function controleSucces(force = false) {
     if (!s || !DS.partageSuccesAutorise?.(window.location) || window.claude?.hot) return;
+    const liaison = locale.marker();
+    if (compteAutorise() && compte?.etat?.().pret === false) return;
+    if (liaison && compte?.partie?.identite?.()?.uid !== liaison.uid) return;
     const maintenant = Date.now();
     if (!force && maintenant - dernierControleSucces < 1000) return;
     dernierControleSucces = maintenant;
@@ -16,21 +23,21 @@
   }
 
   // ------------------------------------------------------------------ sauvegarde locale
-  function readLocal() {
-    try {
-      const str = localStorage.getItem(KEY);
-      return str ? DS.sanitize(JSON.parse(str)) : null;
-    } catch (e) { return null; }
-  }
+  function readLocal() { return locale.state; }
+  let averti = false;
   function writeLocal() {
     if (!s) return false;
     s.savedAt = Date.now();
-    try { localStorage.setItem(KEY, DS.serialize(s)); ui.lastSave = Date.now(); return true; } catch (e) { return false; }
+    try { locale.write(s); ui.lastSave = Date.now(); averti = false; return true; }
+    catch (e) {
+      if (!averti) { averti = true; DS.emit('toast', e.message + ' Exportez votre partie.', 'error'); }
+      return false;
+    }
   }
   DS.save = function (manual) {
     const ok = writeLocal();
-    cloudSave(!!manual);
-    if (manual) DS.emit('toast', ok ? 'Partie sauvegardée.' : 'Ce navigateur refuse le stockage local : exportez votre code de sauvegarde.', ok ? 'good' : 'error');
+    if (ok) cloudSave();
+    if (manual) DS.emit('toast', ok ? 'Partie sauvegardée.' : 'Sauvegarde non enregistrée : exportez votre code.', ok ? 'good' : 'error');
     return ok;
   };
   DS.exportCode = function () {
@@ -41,14 +48,23 @@
     const str = decodeURIComponent(escape(atob(String(code).trim())));
     return DS.sanitize(JSON.parse(str));
   };
-  DS.replaceState = function (next, msg) {
+  function afficherPartie(next) {
     s = next;
-    s.savedAt = Date.now();
     ui.tab = 'ship';
     ui.init(s);
-    writeLocal();
-    cloudSave(true);
-    if (msg) DS.emit('toast', msg, 'good');
+    ui.lastSave = Date.now();
+    lastTick = Date.now();
+  }
+  DS.replaceState = function (next, msg) {
+    try {
+      if (cloud.busy) throw Error('Synchronisation en cours : réessayez après la fin.');
+      if (!cloud.suspendre()) throw Error('Impossible de suspendre la liaison au compte.');
+      next.savedAt = Date.now();
+      locale.write(next,{replace:true,protect:true});
+      afficherPartie(next);
+      if (msg) DS.emit('toast', msg, 'good');
+      return true;
+    } catch(e) { DS.emit('toast', e.message + ' Partie originale conservée.', 'error'); return false; }
   };
   DS.resetGame = function () {
     const fresh = DS.newState();
@@ -56,56 +72,56 @@
     DS.replaceState(fresh, 'Nouvelle partie commencée.');
   };
 
-  // ------------------------------------------------------------------ sauvegarde sur le compte (si disponible)
-  const cloud = { ref: null, lastStr: '', lastAt: 0, busy: false };
-  async function cloudInit() {
-    const claude = window.claude;
-    if (!claude || typeof claude.use !== 'function') return;
-    try {
-      const [db, user] = await Promise.all([claude.use('db'), claude.use('user')]);
-      if (!db || !user) return;
-      const id = await user.id();
-      if (!id) return;
-      ui.cloud = 'sync';
-      const ref = db.doc('data/users/' + id + '/save');
-      const snap = await ref.get();
-      cloud.ref = ref;
-      if (snap.exists) {
-        const d = snap.data();
-        if (d && typeof d.data === 'string' && (d.savedAt || 0) > (s.savedAt || 0) + 5000) {
-          try {
-            const remote = DS.sanitize(JSON.parse(d.data));
-            cloud.lastStr = d.data;
-            DS.replaceState(remote, 'Sauvegarde de votre compte chargée (plus récente).');
-          } catch (e) { /* sauvegarde distante illisible : on garde la locale */ }
-        }
-      }
-      ui.cloud = 'ok';
-      cloudSave(true);
-    } catch (e) {
-      ui.cloud = 'off';
+  // ------------------------------------------------------------------ compte Noctiloom
+  const cloud = DS.creerSauvegardeCompte({
+    api: compte?.partie,local:locale,
+    snapshot:()=>writeLocal()?locale.raw:null,
+    install:next=>{
+      next.savedAt=Date.now();
+      locale.write(next,{replace:true,protect:true});
+      afficherPartie(next);
+    },
+    notify:(status,msg)=>{
+      ui.cloud=status;
+      if(msg) DS.emit('toast',msg,'alert');
     }
-  }
-  async function cloudSave(force) {
-    if (!cloud.ref || cloud.busy || !s) return;
-    const now = Date.now();
-    if (!force && now - cloud.lastAt < 60000) return;
-    if (force && now - cloud.lastAt < 10000) return;
-    const str = DS.serialize(s);
-    if (str === cloud.lastStr) return;
-    cloud.busy = true;
-    try {
-      await cloud.ref.set({ savedAt: s.savedAt || now, version: DS.VERSION, data: str });
-      cloud.lastStr = str;
-      cloud.lastAt = Date.now();
-      ui.cloud = 'ok';
-    } catch (e) {
-      if (e && e.code === 'invalid_argument') { cloud.ref = null; ui.cloud = 'readonly'; }
-      else if (e && (e.code === 'revoked' || e.code === 'not_granted' || e.code === 'capability_disabled')) { cloud.ref = null; ui.cloud = 'off'; }
-      cloud.lastAt = Date.now();
+  });
+  function cloudInit(){ if(compteAutorise()) compte?.init?.(); }
+  function cloudSave(){ if(compteAutorise()) void cloud.automatique(); }
+  const resumePartie = state => 'Secteur ' + (state.sector+1) + ' · ' + state.stats.jumps + ' sauts · ' + state.signal.emissions + ' signaux · ' + new Date(state.savedAt).toLocaleString('fr-FR');
+  DS.cloudManage = async function(){
+    if(!compteAutorise()){DS.emit('toast','Compte indisponible dans cet aperçu.','alert');return;}
+    if(!compte?.partie?.identite?.()){
+      cloudInit();
+      ui.modal({tag:'COMPTE NOCTILOOM',title:'Connectez votre compte',icon:'cloud',
+        body:'<p>Connectez-vous avec Google dans la bibliothèque Noctiloom, puis revenez ici. Votre partie reste sur cet appareil.</p><p><a class="btn" href="../" target="_blank" rel="noopener">Ouvrir la bibliothèque</a></p>',
+        actions:[{label:'Fermer'}]});
+      return;
     }
-    cloud.busy = false;
-  }
+    const p=await cloud.inspecter();
+    if(!p)return;
+    const actions=[{label:p.distant?'Garder la partie de cet appareil':'Lier et envoyer cette partie',cls:'green',
+      fn:()=>{void cloud.choisir('local');}}];
+    if(p.distant)actions.push({label:'Reprendre la partie du compte',cls:'orange',fn:()=>{void cloud.choisir('distant');}});
+    actions.push({label:'Annuler',cls:'dark'});
+    ui.modal({tag:'SAUVEGARDE CLOUD',title:'Choisissez votre partie',icon:'cloud',
+      body:'<p><b>Cet appareil :</b> '+resumePartie(s)+'</p><p><b>Compte :</b> '+(p.distant?resumePartie(p.distant):'aucune partie')+'</p>'+
+        (p.autreCompte?'<p>La partie locale était liée à un autre compte. Choisissez explicitement si vous voulez la transférer vers ce compte.</p>':'')+
+        '<p>La partie choisie sera synchronisée sur ce compte. La restauration distante conserve une copie locale de secours (remplace la précédente copie de secours). Annuler suspend les envois pour cette session.</p>',
+      actions});
+  };
+  DS.cloudPause=()=>cloud.suspendre();
+  DS.cloudBackup=()=>locale.hasBackup;
+  DS.cloudRestoreBackup=function(){
+    if(cloud.busy){DS.emit('toast','Synchronisation en cours.','alert');return;}
+    try { if(!cloud.suspendre())throw Error('Impossible de suspendre la liaison.'); afficherPartie(locale.restoreBackup());DS.emit('toast','Copie de secours restaurée ; synchronisation suspendue.','good'); }
+    catch(e){DS.emit('toast',e.message,'error');}
+  };
+  DS.cloudRaw=function(){
+    if(locale.raw===null){DS.emit('toast','Aucune sauvegarde locale.','alert');return;}
+    const field=document.createElement('textarea');field.className='code';field.readOnly=true;field.value=locale.raw;
+    ui.modal({title:'Données locales originales',icon:'cloud',body:field,actions:[{label:'Fermer'}]});field.select();
+  };
 
   // ------------------------------------------------------------------ boucles
   let lastTick = Date.now();
@@ -149,7 +165,7 @@
     let st = null;
     if (data && typeof data.save === 'string') { try { st = DS.sanitize(JSON.parse(data.save)); } catch (e) { st = null; } }
     const restoredHot = !!st;
-    const hadSave = !!readLocal();
+    const hadSave = locale.raw !== null;
     if (!st) st = readLocal();
     const fresh = !st;
     s = st || DS.newState();
@@ -165,8 +181,8 @@
       setInterval(() => DS.save(false), 15000);
       requestAnimationFrame(frame);
       document.addEventListener('visibilitychange', () => {
-        if (document.hidden) { writeLocal(); cloudSave(true); }
-        else lastTick = Math.max(lastTick, Date.now() - 12 * 3600 * 1000);
+        if (document.hidden) { if(writeLocal())cloudSave(); }
+        else { cloudInit(); lastTick = Math.max(lastTick, Date.now() - 12 * 3600 * 1000); }
       });
       window.addEventListener('pagehide', writeLocal);
       cloudInit();
@@ -178,6 +194,8 @@
         const elapsed = (Date.now() - (s.savedAt || Date.now())) / 1000;
         if (elapsed > 10) { const rep = DS.offline(s, elapsed); ui.render(true); ui.offlineReport(rep); }
       }
+      if(locale.problem) DS.emit('toast',locale.problem+' Exportez les données originales dans Options.','error');
+      cloudInit();
       controleSucces(true);
       startLoops();
     }
