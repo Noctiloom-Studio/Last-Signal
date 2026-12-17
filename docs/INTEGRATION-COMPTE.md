@@ -1,6 +1,6 @@
 # Last Signal — intégration du compte Noctiloom
 
-**Plan validé par le propriétaire le 17 décembre 2026. Implémentation de recette : [jeu b8b6404](https://github.com/Noctiloom-Studio/Last-Signal/commit/b8b6404801e37955c5cbc64aa8cc259ddb2585cf), [plateforme 17074d7](https://github.com/Noctiloom-Studio/Noctiloom-Studio.github.io/commit/17074d74dd5af1d8359cb8c579d445b1073b59af). 46 tests verts ; recette Firebase réelle requise avant activation.**
+**Plan validé par le propriétaire le 17 décembre 2026. Implémentation de recette : [jeu b8b6404](https://github.com/Noctiloom-Studio/Last-Signal/commit/b8b6404801e37955c5cbc64aa8cc259ddb2585cf), [plateforme 17074d7](https://github.com/Noctiloom-Studio/Noctiloom-Studio.github.io/commit/17074d74dd5af1d8359cb8c579d445b1073b59af). 46 tests verts sur la branche de recette ; le propriétaire autorise ensuite explicitement la promotion evo/dev/main. La liaison reste volontaire. La recette Firebase réelle demeure ouverte et n’est pas réputée réussie.**
 Suivi : [Nexus #33](https://github.com/Noctiloom-Studio/Noctiloom-Nexus/issues/33), T-028 du tableau de coordination.
 
 ## État constaté
