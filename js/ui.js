@@ -1297,7 +1297,12 @@
     apply(); addEventListener('load', apply); // l’écran titre est créé après ce script
     // Verrouillage natif quand le navigateur l’autorise (application installée, plein écran) : sans effet ailleurs.
     const lock = () => { try { screen.orientation.lock('portrait').catch(() => {}); } catch (e) { /* non pris en charge */ } };
-    addEventListener('pointerdown', lock, { once: true });
+    const verrouiller = () => {
+      if (document.fullscreenElement || document.webkitFullscreenElement) lock();
+    };
+    document.addEventListener('fullscreenchange', verrouiller);
+    document.addEventListener('webkitfullscreenchange', verrouiller);
+    if (matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches) lock();
   }
   guardPortrait();
 
@@ -1424,6 +1429,7 @@
 
   // ------------------------------------------------------------------ clavier
   document.addEventListener('keydown', ev => {
+    if ($('game-shell').inert || $('ls-titre')?.hidden === false) return;
     if (!ui.modalState && ev.key === 'Escape' && !$('more-nav').hidden) { showMenu(false); const toggle = $('mobile-nav').querySelector('.menu-toggle'); if (toggle) { toggle.setAttribute('aria-expanded','false'); toggle.focus(); } return; }
     if (ui.modalState) {
       if (ev.key === 'Escape' && ui.modalState.dismiss) { ev.preventDefault(); ui.closeModal(); }

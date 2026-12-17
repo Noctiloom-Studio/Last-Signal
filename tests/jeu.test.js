@@ -395,3 +395,52 @@ test('ARCHE-09 garde sa silhouette et toutes ses salles avec les recherches déb
     assert.equal(DS.shipSpec(s).cocoon,4);
   }
 });
+
+test('plein écran obligatoire, refus, annulation et reprise sans double démarrage', async () => {
+  const manifeste = JSON.parse(lire('manifest.webmanifest'));
+  assert.equal(manifeste.display, 'fullscreen');
+  assert.equal(manifeste.orientation, 'portrait');
+  const DS = {};
+  const actions = {};
+  const bouton = { focus() {} }, retour = {}, lien = {}, message = {};
+  const jeu = { classList: { toggle() {} } };
+  const panneau = {
+    hidden: true,
+    querySelector: selecteur => ({ p: message, '.retour': retour, a: lien })[selecteur] || bouton
+  };
+  const page = { requestFullscreen: () => Promise.reject(new Error('refus')) };
+  const document = {
+    documentElement: page,
+    getElementById: id => id === 'game-shell' ? jeu : panneau,
+    addEventListener: (nom, fn) => { actions[nom] = fn; }
+  };
+  const window = { DS, addEventListener(nom, fn) { actions[nom] = fn; } };
+  vm.runInNewContext(lire('js', 'plein-ecran.js'), {
+    document, window, navigator: {}, matchMedia: () => ({ matches: false })
+  });
+  let entrees = 0;
+  DS.pleinEcran.jouer(() => entrees++);
+  await Promise.resolve();
+  assert.equal(entrees, 0);
+  assert.equal(panneau.hidden, false);
+  assert.equal(jeu.inert, true);
+  actions.pageshow({ persisted: false });
+  assert.match(message.textContent, /refusé/);
+  retour.onclick();
+  document.fullscreenElement = page;
+  actions.fullscreenchange();
+  assert.equal(entrees, 0, 'la demande annulée ne doit plus démarrer la partie');
+  DS.pleinEcran.jouer(() => entrees++);
+  assert.equal(entrees, 1);
+  document.fullscreenElement = null;
+  actions.fullscreenchange();
+  assert.equal(jeu.inert, true);
+  assert.match(bouton.textContent, /Reprendre/);
+  page.requestFullscreen = () => { document.fullscreenElement = page; return Promise.resolve(); };
+  bouton.onclick();
+  actions.fullscreenchange();
+  await Promise.resolve();
+  assert.equal(jeu.inert, false);
+  assert.equal(panneau.hidden, true);
+  assert.equal(entrees, 1);
+});

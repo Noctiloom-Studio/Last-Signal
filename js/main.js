@@ -170,19 +170,21 @@
       startLoops();
     }
 
-    // Rechargement à chaud ou écran-titre absent : on entre directement (comportement d'avant).
-    if (restoredHot || !DS.titleScreen) { enter(true); return; }
+    // Sans geste au démarrage, présenter la commande de plein écran si nécessaire.
+    if (restoredHot || !DS.titleScreen) { DS.pleinEcran.jouer(() => enter(true), false); return; }
 
     DS.titleScreen.show({
       hasSave: hadSave,
       reduced: reducedMotion.matches || (s.settings && s.settings.motion === false),
       exportCode: function () { return DS.exportCode(); },
       resume: hadSave ? 'reprendre la partie' : '',
-      onContinue: function () { enter(true); },
-      onNew: function () { if (hadSave) DS.resetGame(); enter(false); },
+      onContinue: () => DS.pleinEcran.jouer(() => enter(true)),
+      onNew: () => DS.pleinEcran.jouer(() => { if (hadSave) DS.resetGame(); enter(false); }),
       onImport: function (code) {
-        try { const next = DS.importCode(code); DS.replaceState(next, 'Sauvegarde importée.'); enter(false); return true; }
-        catch (e) { return false; }
+        let next;
+        try { next = DS.importCode(code); } catch (e) { return false; }
+        DS.pleinEcran.jouer(() => { DS.replaceState(next, 'Sauvegarde importée.'); enter(false); });
+        return true;
       }
     });
   }
