@@ -11,10 +11,10 @@
 #identity { display:flex; flex:1; min-width:0; align-items:center; gap:9px; background:none; padding:0 6px; border:0; min-height:44px; text-align:left; color:#fff6e3; }
 .pilot { display:block; background-size:300% 100%; aspect-ratio:1; image-rendering:pixelated; clip-path:var(--trim); box-shadow:inset 0 0 0 1px #55a3ba; }
 #identity .pilot { width:clamp(42px,11cqw,56px); }
-.callsign { display:grid; min-width:0; }
-.callsign b { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font:italic 700 clamp(16px,5cqw,24px)/1.13 var(--font-px); }
+.callsign { display:grid; flex:1 1 0; min-width:0; grid-template-columns:minmax(0,1fr); }
+.callsign b { min-width:0; box-sizing:border-box; padding-inline-end:2px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; overflow-wrap:anywhere; font:italic 700 clamp(14px,4.4cqw,22px)/1.13 var(--font-px); }
 .callsign small { color:#4bfff7; font:700 11px var(--font-ui); letter-spacing:.13em; }
-#identity > :last-child { margin-left:auto; color:#a0c2d4; font-size:20px; }
+#identity > :last-child { flex-shrink:0; margin-left:auto; color:#a0c2d4; font-size:20px; }
 .identity-editor { display:grid; gap:12px; }
 .identity-editor > div { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; }
 .identity-editor .pilot { width:100%; }

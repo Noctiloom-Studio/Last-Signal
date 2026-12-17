@@ -9,10 +9,13 @@ function fixture({prod=true,storage=new Map(),session={connecte:false,pret:true}
       querySelector(t){return this.children.find(x=>x.tag===t);},
       set innerHTML(v){if(v.includes('Pseudo<input'))this.children=[el('div'),el('input'),el('p')];}};
   }
-  const button=el('button'),nick=el('b'),avatar=el('span');button.append(avatar,nick);avatar.parent=button;
+  const button=el('button'),nick=el('b'),avatar=el('span');
+  nick.clientWidth=180;
+  Object.defineProperty(nick,'scrollWidth',{get(){return Math.ceil(nick.textContent.length*(parseFloat(nick.style.fontSize)||22)*0.63+2);}});button.append(avatar,nick);avatar.parent=button;
   const document={createElement:el,addEventListener:(n,fn)=>{(docEvents[n]??=[]).push(fn);},hidden:false};
   const DS={ROLES:[],partageSuccesAutorise:()=>prod,emit:()=>{},ui:{modal:d=>{dialogue=d;}}};
   const ctx=vm.createContext({console,DS,document,localStorage:{getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)},
+    getComputedStyle:()=>({fontSize:nick.style.fontSize||'22px'}),
     location:{},CustomEvent:class{constructor(type){this.type=type;}},NoctiloomCompte:{etat:()=>session},
     addEventListener:(n,fn)=>{(events[n]??=[]).push(fn);},dispatchEvent:e=>{for(const fn of events[e.type]||[])fn(e);}});
   ctx.window=ctx;
@@ -47,4 +50,18 @@ test('aperçu isolé et changement de compte pendant la modification : aucune é
   const b=fixture({storage:a.storage,prod:false});assert.equal(b.nick.textContent,'Nova');
   b.button.onclick();b.dialogue.body.querySelector('input').value='Aperçu';b.dialogue.actions[0].fn();
   assert.equal(b.nick.textContent,'Aperçu');assert.equal(a.ctx.NoctiloomProfil.obtenir().pseudo,'Profil Réel');
+});
+
+test('pseudo long : ajustement mesuré, retour à la taille normale et repli lisible sur écran étroit',()=>{
+  const a=fixture();
+  a.ctx.NoctiloomProfil.enregistrer({pseudo:'Noctiloom Studio'});
+  assert.equal(a.nick.textContent,'Noctiloom Studio');
+  assert.ok(parseFloat(a.nick.style.fontSize)<22);
+  assert.ok(a.nick.scrollWidth<=a.nick.clientWidth);
+  a.nick.clientWidth=280;a.emit('resize');
+  assert.equal(a.nick.style.fontSize,'');
+  a.nick.clientWidth=78;a.emit('resize');
+  assert.equal(a.nick.style.fontSize,'11px');assert.equal(a.nick.style.whiteSpace,'normal');
+  a.ctx.NoctiloomProfil.enregistrer({pseudo:'Nova'});
+  assert.equal(a.nick.style.fontSize,'');assert.equal(a.nick.style.whiteSpace,'nowrap');
 });

@@ -157,15 +157,42 @@
     const deja = boutonsProfil.get(button);
     if (deja) { deja(); return; }
     const nick = button.querySelector('b');
+    // Mesurer le texte réel (police chargée, largeur disponible), sans modifier le pseudo.
+    function ajusterPseudo() {
+      if (!window.getComputedStyle) return;
+      nick.style.fontSize = '';
+      nick.style.whiteSpace = 'nowrap';
+      const largeur = nick.clientWidth;
+      const taille = parseFloat(window.getComputedStyle(nick).fontSize);
+      if (!largeur || !Number.isFinite(taille)) return;
+      let px = taille;
+      // Réduire uniquement si nécessaire, avec une marge pour le glyphe italique.
+      while (nick.scrollWidth > largeur && px > 11) {
+        px = Math.max(11, px - 0.5);
+        nick.style.fontSize = px + 'px';
+      }
+      // Sur les écrans les plus étroits, privilégier deux lignes plutôt qu'un texte illisible.
+      if (nick.scrollWidth > largeur) nick.style.whiteSpace = 'normal';
+    }
     function refresh() {
       const p = profilCourant();
       nick.textContent = p.name;
       button.firstElementChild.replaceWith(pilot(p.portrait, p));
       button.setAttribute('aria-label', 'Profil de ' + p.name + ' · Modifier');
       button.title = p.name;
+      ajusterPseudo();
     }
     boutonsProfil.set(button, refresh);
     refresh();
+    if (window.ResizeObserver) {
+      let largeur = -1;
+      const observer = new window.ResizeObserver(() => {
+        if (nick.clientWidth !== largeur) { largeur = nick.clientWidth; ajusterPseudo(); }
+      });
+      observer.observe(nick);
+    } else window.addEventListener('resize', ajusterPseudo);
+    document.fonts?.ready?.then(ajusterPseudo);
+    document.fonts?.addEventListener?.('loadingdone', ajusterPseudo);
     // Les mises à jour distantes silencieuses sont annoncées par noctiloom:compte.
     // Les modifications dans une autre fenêtre sont annoncées par storage.
     for (const event of ['noctiloom:profil','noctiloom:compte','pageshow','focus'])
