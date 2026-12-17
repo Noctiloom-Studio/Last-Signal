@@ -511,7 +511,7 @@
     // Rapport largeur / hauteur de la zone d'affichage, borné et quantifié (pas de réallocation à chaque pixel).
     setAspect(a) {
       if (!(a > 0)) return;
-      const q = Math.round(Math.max(1.2, Math.min(2.3, a)) * 20) / 20;
+      const q = Math.round(Math.max(0.85, Math.min(2.3, a)) * 20) / 20;
       if (q === this.aspect) return;
       this.aspect = q;
       this.fit();

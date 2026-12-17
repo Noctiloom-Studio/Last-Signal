@@ -1177,3 +1177,124 @@ body .mobile-nav .nav-btn, .game-shell .mobile-nav .nav-btn { font-size:11px; }
 @media (orientation:landscape) and (max-height:520px) { .game-shell .next-goal { display:none; } }
 @media (prefers-reduced-motion:reduce) { .game-shell .scene-hint { animation:none; } }
 @media (max-height:640px) { .game-shell .scene-hint { display:none; } }
+
+/* Pont de commande : une rangée de stocks, scène extensible, commandes au pouce. */
+@media (min-height:521px), (orientation:portrait) {
+  .game-shell {
+    width:min(100%, 1440px); height:100dvh; border:0; border-radius:0;
+    background:radial-gradient(ellipse at 70% 8%,#143149,transparent 58%),#070f1c;
+    --g-line:#30475d; --g-accent:#64ecff;
+  }
+  .game-shell .mobile-logo { letter-spacing:.08em; color:#f0f8ff; }
+  .mobile-logo span { color:var(--g-accent); }
+  .mobile-logo::before {
+    content:""; display:inline-block; width:4px; height:.85em; margin:0 20px 0 4px;
+    background:#65efff; box-shadow:6px 0 #36accf,12px 0 #27607f; transform:skew(-20deg);
+  }
+  .game-shell .res-bar { flex-wrap:nowrap; gap:4px; }
+  .game-shell #res-bar .res {
+    flex:1 1 0; min-width:0; max-width:none; min-height:48px; padding:3px 0;
+    flex-direction:column; gap:1px; --g-cut:5px;
+  }
+  .game-shell .res .res-val { font-size:clamp(11px,3.4vw,16px); }
+  .game-shell .res img.px { width:20px; height:20px; }
+  .game-shell .game-content[data-view="ship"] { grid-template-rows:minmax(0,1fr); }
+  .game-shell [data-view="ship"] > #main {
+    grid-template-rows:minmax(0,1fr) repeat(4,auto);
+    grid-template-areas:"space" "health" "goal" "tools" "controls";
+    gap:clamp(4px, .85dvh, 12px);
+  }
+  .game-shell .game-content[data-view="ship"] .scene-wrap {
+    grid-area:space; min-height:0; border-color:#579bb3; --g-cut:14px;
+  }
+  .game-shell .scene-hud { gap:5px; }
+  .game-shell .hud-chip { background:#041223df; border-radius:4px; letter-spacing:.06em; }
+  .game-shell .cockpit-vitals { grid-area:health; gap:5px; }
+  .game-shell .cockpit-vital { --g-cut:4px; background:#0b1828; }
+  .game-shell .cockpit-context { grid-area:tools; gap:6px; }
+  .game-shell .cockpit-context .btn { min-height:44px; background:#102337; color:#c6e7ff; }
+  .game-shell .next-goal { grid-area:goal; background:#151f2a; border-color:#8f7049; }
+  .game-shell .next-goal::after { content:"›"; font:22px var(--font-ui); }
+  .game-shell .next-goal.ready::before { content:"✓"; color:#6affbd; }
+  .game-shell .game-content[data-view="ship"] .actions { grid-area:controls; gap:6px; }
+  .game-shell [data-view="ship"] .act {
+    padding:6px 2px; gap:4px; touch-action:manipulation; --g-cut:6px;
+    background:linear-gradient(#203953,#0f2035); border-color:#365875;
+  }
+  .game-shell .act img.px { width:26px; height:26px; }
+  .game-shell .act small { color:#bfdbed; }
+  .game-shell .game-content[data-view="ship"] .act.main {
+    order:1; min-height:clamp(58px,8dvh,90px); gap:12px; --g-cut:12px;
+    background:linear-gradient(110deg,#ff982e,#ffd580 52%,#ffa339);
+    border-color:#ffdb8d; box-shadow:inset 0 2px #fff6,inset 0 -4px #b85619;
+  }
+  .game-shell .act.main img.px { width:36px; height:36px; }
+  .game-shell .act.main b { font-size:clamp(15px,4vw,20px); }
+  .game-shell .game-content[data-view="ship"] .act.main small { display:block; font-size:13px; font-weight:700; }
+  .game-shell .act.main .chev { display:none; }
+  .game-shell .act.main:disabled { background:#243648; box-shadow:none; border-color:#405465; }
+  .game-shell .act.main:disabled :is(b,small) { color:#bfccda; }
+  .game-shell .nav-btn.active { border:0; box-shadow:inset 0 3px #58edff; color:#9bf6ff; }
+  .game-shell :is(.act,.btn,.next-goal,.nav-btn):focus-visible { outline:2px solid white; outline-offset:-4px; }
+}
+@media (max-height:680px) and (orientation:portrait) {
+  .game-shell [data-view="ship"] > #main { gap:4px; }
+  .game-shell .game-content[data-view="ship"] .act { padding-block:3px; gap:1px; }
+  .game-shell .act img.px { width:19px; height:19px; }
+  .game-shell .cockpit-vital { padding-block:2px; }
+}
+@media (min-width:600px) and (min-height:521px) {
+  .game-shell #res-bar .res { flex-direction:row; gap:7px; }
+  .game-shell .res img.px { width:26px; height:26px; }
+  .game-shell .next-goal .ng-l { display:inline; color:#c1cedb; }
+  .game-shell .cockpit-context .btn, .game-shell .mobile-nav .nav-btn { font-size:13px; }
+  .game-shell .act b { font-size:15px; }
+  .game-shell .game-content[data-view="ship"] .act small { font-size:13px; }
+  .game-shell .game-content:not([data-view="ship"]) { width:min(100%,780px); justify-self:center; }
+}
+@media (min-width:880px) and (min-height:521px) and (orientation:landscape) {
+  .game-shell .top, .game-shell .game-content, .game-shell .mobile-nav { padding-inline:clamp(12px,2vw,32px); }
+  .game-shell .top { gap:12px; padding-block:10px; }
+  .game-shell .mobile-logo { flex:none; }
+  .game-shell .res-bar { flex:1 1 0; order:0; gap:6px; }
+  .game-shell [data-view="ship"] > #main {
+    grid-template-columns:minmax(0,1fr) minmax(340px,32%);
+    grid-template-rows:auto minmax(0,1fr) auto;
+    grid-template-areas:"space goal" "space controls" "health tools";
+    gap:clamp(8px,1.3vw,20px);
+  }
+  .game-shell .game-content[data-view="ship"] .actions {
+    grid-template-columns:repeat(2,minmax(0,1fr)); grid-template-rows:1fr 1fr minmax(72px,.8fr); gap:10px;
+  }
+  .game-shell .act img.px { width:clamp(30px,5dvh,52px); height:auto; }
+  .game-shell .next-goal { flex-wrap:wrap; padding:10px 14px; }
+  .game-shell .next-goal .ng-l { order:-1; width:100%; text-transform:uppercase; letter-spacing:.12em; }
+  .game-shell .next-goal b { font-size:16px; }
+  .game-shell .cockpit-vital { font-size:14px; padding:8px; }
+  .game-shell .mobile-nav .nav-btn { flex-direction:row; gap:10px; }
+}
+@media (max-height:620px) and (orientation:portrait) {
+  .game-shell .cockpit-vital { grid-template-columns:16px 1fr; }
+  .game-shell .cockpit-vital span:not(.num) { position:absolute; clip-path:inset(100%); }
+  .game-shell .cockpit-vital .num { grid-column:2; }
+  .game-shell .scene-hud { top:3px; left:6px; }
+  .game-shell .hud-chip { font-size:11px; padding:2px 4px; }
+}
+@media (min-width:1150px) and (min-height:521px) {
+  .game-shell .sector-card .sc-txt { display:block; text-align:left; padding-inline:8px; }
+  .game-shell .sector-card h3 { font-size:13px; }
+  .game-shell .sector-card small { font-size:11px; }
+}
+/* Fenêtres basses : conserver les coûts complets et le raccourci clavier. */
+@media (min-width:880px) and (min-height:521px) and (max-height:620px) {
+  .game-shell [data-view="ship"] > #main { gap:6px; }
+  .game-shell .game-content[data-view="ship"] .actions { gap:5px; }
+  .game-shell .game-content[data-view="ship"] .act:not(.main) { flex-direction:row; padding:2px; }
+  .game-shell .act:not(.main) img.px { width:22px; }
+  .game-shell .game-content[data-view="ship"] .act:not(.main) small { font-size:11px; }
+  .game-shell .next-goal { padding:5px 10px; gap:4px; }
+}
+@media (max-width:359px) {
+  .game-shell [data-view="modules"] .view-head { flex-direction:column; gap:3px; }
+  .game-shell [data-view="modules"] .view-head h2 { font-size:15px; }
+}

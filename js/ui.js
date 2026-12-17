@@ -374,6 +374,7 @@
     const a = ACTIONS.find(x => x.id === id);
     if (!a) return;
     ui.pointer = at || null;
+    if (id === 'salvage') ui.tapped = true;
     a.run(ui.s);
     ui.render(true);
   };
@@ -411,7 +412,7 @@
     el.append(wrap);
     // Prochaine amélioration : un seul module à viser, avec son coût (affichage seulement, aucun achat ici).
     const goalName = h('b'), goalCost = h('span', { class: 'costs' });
-    const goal = h('button', { class: 'next-goal', type: 'button', onclick: () => ui.go('modules') }, img('wrench'), h('span', { class: 'ng-l' }, 'Prochaine amélioration'), goalName, goalCost);
+    const goal = h('button', { class: 'next-goal', type: 'button', onclick: () => ui.go('modules') }, img('wrench'), h('span', { class: 'ng-l' }, 'Prochain module'), goalName, goalCost);
     const nextMod = () => {
       const open = DS.MODULES.filter(m => DS.modUnlocked(s, m) && m.id !== 'cryo');
       if (!open.length) return null;
@@ -445,7 +446,6 @@
       if (a.cd) B.style(cd, 'width', () => (Math.max(0, Math.min(1, a.cd(s))) * 100).toFixed(1) + '%');
       acts.append(btn);
     }
-    el.append(acts);
 
     const tut = h('div');
     B.region(tut, () => s.tutorial, t => {
@@ -462,19 +462,20 @@
 
     const grid = h('div', { class: 'grid quick' });
     B.region(grid, () => recommend(s).join(), (g, RB) => { for (const id of recommend(s)) g.append(quickCard(s, modById(id), RB)); });
-    const quick = h('button', {class:'btn',type:'button',onclick:() => ui.modal({title:'Modules disponibles',icon:'wrench',body:grid,actions:[{label:'Tous les modules',fn:()=>ui.go('modules')},{label:'Fermer'}]})}, 'Modules rapides');
+    const quick = h('button', {class:'btn',type:'button',onclick:() => ui.modal({title:'Modules disponibles',icon:'wrench',body:grid,actions:[{label:'Tous les modules',fn:()=>ui.go('modules')},{label:'Fermer'}]})}, 'Construction');
     const statusButton = h('button', {class:'btn',type:'button',onclick:()=>{
       const right=$('right');
       const body=h('div',{class:'cockpit-details'});
       while(right.firstChild) body.append(right.firstChild);
       ui.modal({title:'État et objectifs',icon:'heart',body,actions:[{label:'Fermer'}],onClose:()=>{while(body.firstChild) right.append(body.firstChild);}});
-    }}, 'État / Objectif');
+    }}, 'État de bord');
     const vitals=h('div',{class:'cockpit-vitals'});
     for (const [label,icon,value] of [['Coque','hull',()=>s.hull],['O₂','oxygen',()=>s.res.oxygen/DS.c(s).caps.oxygen*100],['Vivres','food',()=>s.res.food/DS.c(s).caps.food*100],['Énergie','energy',()=>s.res.energy/DS.c(s).caps.energy*100]]) {
       const text=h('span',{class:'num'}); B.text(text,()=>Math.floor(value())+' %');
       vitals.append(h('div',{class:'cockpit-vital'},img(icon),h('span',null,label),text,B.bar(()=>value()/100,RES[icon]?.color || '#68c5cb',true)));
     }
-    el.append(vitals,h('div',{class:'cockpit-context'},statusButton,quick,briefing));
+    // Les commandes restent au bas du pont, après les raccourcis.
+    el.append(vitals,h('div',{class:'cockpit-context'},statusButton,quick,briefing),acts);
   };
 
   function quickCard(s, m, B) {
