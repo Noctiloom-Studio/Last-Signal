@@ -5,7 +5,7 @@
   const $ = id => document.getElementById(id);
   const fmt = (n, d) => DS.fmt(n, d);
   const RES = DS.RES;
-  const { art, bindProfile } = DS.arche;
+  const { art, salle, bindProfile } = DS.arche;
   const modById = id => DS.MODULES.find(m => m.id === id);
 
   // ------------------------------------------------------------------ fabrique d'éléments
@@ -173,6 +173,7 @@
   }
   function showMenu(open) {
     $('more-nav').hidden = !open;
+    if (open) DS.arche.anticiper(DS.tabs(ui.s));
     $('game-content').inert = open;
     $('mobile-nav').querySelector('.menu-toggle')?.setAttribute('aria-expanded', String(open));
   }
@@ -284,7 +285,7 @@
     sc.append(h('div', { class: 'sc-txt' }, name, sub, B.bar(() => (s.run.time % 60) / 60, '#46d8ff', true)), pl);
     B.text(name, () => DS.sector(s.sector).name);
     // Le décor des marges suit le panorama du secteur.
-    B.style(document.body, '--panorama', () => 'url("../assets/fond-' + DS.sector(s.sector).planet + '-1.png")');
+    B.style(document.body, '--panorama', () => 'url("' + new URL('assets/panoramas/fond-' + DS.sector(s.sector).planet + '-1.webp', document.baseURI).href + '")');
     B.text(sub, () => 'Cycle ' + (s.jumps + 1) + ' · Jour ' + (Math.floor(s.run.time / 60) + 1));
     B.attr(pl, 'src', () => DS.planetURL(DS.sector(s.sector).planet, 54, 3 + s.sector * 5));
     sc.onclick = () => { if (s.flags.nav) ui.go('nav'); };
@@ -376,7 +377,7 @@
   function viewHead(el, id, extra) {
     const t = DS.TABS.find(x => x.id === id);
     const title = h('h2', {title:t.sub}, ['journal','signal'].includes(id) ? t.title : t.label);
-    el.append(h('div', { class: 'view-head' }, art(id, 'room-art'), title));
+    el.append(h('div', { class: 'view-head' }, id === 'modules' ? salle('solar', 'room-art') : art(id, 'room-art'), title));
     if (extra) el.append(extra);
   }
   const panel = (icon, title, body, cls, extra) => h('section', { class: 'frame' + (cls ? ' ' + cls : '') },
@@ -456,7 +457,7 @@
     };
     B.region(goal.firstChild, () => nextMod()?.m.id, box => {
       const m = nextMod()?.m;
-      if (m) box.append(['solar','drone','collector'].includes(m.id) ? art(m.id) : h('img', {src:DS.roomURL(m.room), alt:''}));
+      if (m) box.append(salle(m.room));
     });
     B.text(goalName, () => (nextMod() || { m: { name: '' } }).m.name);
     B.html(goalCost, () => { const n = nextMod(); return n ? costHTML(s, n.cost) : ''; });
@@ -478,7 +479,7 @@
       const sub = h('small'), cd = h('i', { class: 'cd' });
       const btn = h('button', { class: 'act' + (a.main ? ' main' : ''), type: 'button', 'aria-label': a.name, onclick: () => ui.doAction(a.id) },
         a.main ? h('span', { class: 'reactor-slot', 'aria-hidden': 'true' },
-          h('span', { class: 'reactor' }, art('core'), h('i'))) : art(a.id, 'act-icon'),
+          h('span', { class: 'reactor' }, art('core'), h('i'))) : img(a.icon, 'act-icon'),
         h('span', { class: 'a-txt' }, h('b', null, ({scan:'Scanner',drill:'Forer',repair:'Réparer',vital:'Synthèse',salvage:'Récupérer'}[a.id] || a.name)), sub),
         h('kbd', null, a.key), a.cd ? cd : null);
       btn.dataset.action = a.id;
@@ -536,7 +537,7 @@
     B.html(costs, () => costHTML(s, DS.modCost(s, m, 1)));
     B.dis(btn, () => !DS.has(s, DS.modCost(s, m, 1)));
     return h('article', { class: 'card qcard frame' },
-      h('div', { class: 'c-head' }, h('img', { class: 'thumb', src: DS.roomURL(m.room), alt: '' }), h('div', { class: 'grow' }, h('h3', null, m.name), lvl)),
+      h('div', { class: 'c-head' }, salle(m.room, 'thumb'), h('div', { class: 'grow' }, h('h3', null, m.name), lvl)),
       h('p', { class: 'desc' }, m.desc),
       h('div', { class: 'stat' }, img(m.icon), prod),
       btn);
@@ -565,10 +566,17 @@
       pager.insertBefore(rail, next);
       B.region(rail, () => signature() + '|' + page, row => {
         const all = items(), start = Math.max(0, Math.min(page - 1, all.length - 3));
+        if (ui.tab === 'modules' && all[page]) {
+          const m = all[page];
+          const id = DS.modUnlocked(ui.s, m) ? m.room : 'empty';
+          el.querySelector('.room-art').replaceWith(salle(id, 'room-art'));
+        } else if (ui.tab === 'research') {
+          el.querySelector('.room-art').replaceWith(DS.arche.recherche(all[page]?.id));
+        }
         all.slice(start, start + 3).forEach((item, i) => {
           const index = start + i;
-          const picture = ['solar','drone','collector','gloves','wrecks','beacon','cloud'].includes(item.id)
-            ? art(item.id) : item.room ? h('img', {src:DS.roomURL(item.room), alt:''}) : img(item.icon);
+          const picture = item.room ? salle(DS.modUnlocked(ui.s, item) ? item.room : 'empty') :
+            ['gloves','wrecks','beacon','cloud'].includes(item.id) ? art(item.id) : img(item.icon);
           row.append(h('button', {class:'btn', type:'button', 'aria-label':item.name, title:item.name,
             'aria-pressed':String(index === page), onclick:() => {page = index; B.b.run();}}, picture));
         });
@@ -622,7 +630,7 @@
   function moduleCard(s, m, B) {
     if (!DS.modUnlocked(s, m)) {
       return h('article', { class: 'card frame locked' },
-        h('div', { class: 'c-head' }, h('img', { class: 'thumb', src: DS.roomURL('empty'), alt: '' }), h('div', { class: 'grow' }, h('h3', null, m.name), h('p', { class: 'desc' }, m.desc))),
+        h('div', { class: 'c-head' }, salle('empty', 'thumb'), h('div', { class: 'grow' }, h('h3', null, m.name), h('p', { class: 'desc' }, m.desc))),
         h('div', { class: 'stat' }, img('lock'), 'Condition : ', h('b', null, m.lock || 'inconnue')));
     }
     const lvl = h('span', { class: 'lvl num' }), per = h('b'), tot = h('b'), costs = h('div', { class: 'costs' });
@@ -654,7 +662,7 @@
       '<i class="fx-arrow" aria-hidden="true">→</i><b class="fx-b">+' + fmt(r.after) + '</b></span>' +
       '<span class="sr-only"> (après achat)</span></div>').join(''));
     const card = h('article', { class: 'card frame' },
-      h('div', { class: 'c-head' }, h('img', { class: 'thumb', src: DS.roomURL(m.room), alt: '' }),
+      h('div', { class: 'c-head' }, salle(m.room, 'thumb'),
         h('div', { class: 'grow' }, h('h3', null, m.name), h('p', { class: 'desc' }, m.desc)), lvl),
       m.prod ? fx : h('div', { class: 'stat' }, img(m.icon), 'Par niveau : ', per),
       (!m.prod && (m.hull)) ? h('div', { class: 'stat' }, img('star'), 'Total : ', tot) : null,
@@ -1301,6 +1309,7 @@
     ui.s = s;
     DS.settings.notation = s.settings.notation;
     if (ui.scene) ui.scene.setState(s);
+    DS.arche.chargerSalles();
     bindProfile($('identity'));
     buildNav(); buildTop(); buildRight();
     ui.viewSig = null;

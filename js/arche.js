@@ -36,9 +36,85 @@
   DS.ROLES.forEach((role, i) => {
     frames[role.id] = ['equipe', 26, 545 + 100 * i, 101, 82];
   });
+  // Un même cadrage pour le chantier, la fiche du module et la coupe du vaisseau.
+  const colonnes = [0,291,562,836,1122], lignes = [0,280,560,840,1120,1402];
+  const salles = ['solar','drone','ice','oxygen','greenhouse','battery','lab','extractor',
+    'foundry','cryo','nanites','array','fusion','harvester','biodome','quantum','plasma','empty',
+    'atelier','passerelle'];
+  salles.forEach((id, i) => {
+    const x = i % 4, y = Math.floor(i / 4);
+    frames['salle-' + id] = ['salles', colonnes[x]+4, lignes[y]+4,
+      colonnes[x+1]-colonnes[x]-8, lignes[y+1]-lignes[y]-8];
+  });
+  let planche;
+  function chargerSalles() {
+    if (planche) return;
+    planche = new Image();
+    planche.decoding = 'async';
+    planche.fetchPriority = 'low';
+    planche.onload = () => {
+      // La première construction du vaisseau peut avoir précédé le décodage.
+      if (DS.ui.scene) DS.ui.scene.shipKey = '';
+    };
+    planche.src = 'assets/arche/salles.webp';
+  }
+  function peindreSalles(surface, pieces, echelle) {
+    if (!planche?.naturalWidth) return;
+    const ctx = surface.getContext('2d');
+    ctx.save();
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+    for (const piece of pieces) {
+      if (piece.id === 'empty') continue;
+      const [,x,y,w,h] = frames['salle-' + piece.id];
+      // Garder les montants, les paliers lumineux et le couloir de l’équipage.
+      const largeur = piece.w-4, hauteur = piece.h-6;
+      const bande = Math.round(w * hauteur / largeur);
+      ctx.drawImage(planche, x,y+Math.round((h-bande)/2),w,bande,
+        (piece.x+2)*echelle,(piece.y+2)*echelle,largeur*echelle,hauteur*echelle);
+    }
+    ctx.restore();
+  }
+  function salle(id, cls = '') {
+    const el = art('salle-' + id, 'salle ' + cls);
+    if (!planche?.naturalWidth && DS.ROOMS[id]) el.style.backgroundImage = 'url("' + DS.roomURL(id) + '")';
+    // Pour les bandeaux larges, réserver le premier plan à la machine entière.
+    if (cls === 'room-art') el.append(el.firstElementChild.cloneNode());
+    return el;
+  }
+
+  // Les recherches liées à un équipement reprennent la salle correspondante.
+  const ateliers = {
+    droneOpt:'drone', swarm:'drone', photo:'solar', diamond:'ice', filters:'oxygen', electro:'oxygen',
+    cryogenics:'cryo', hibernation:'cryo', crops:'greenhouse', spectral:'lab', metallurgy:'foundry',
+    foundry2:'foundry', graphene:'battery', deepscan:'array', navigation:'passerelle', deepDrill:'extractor',
+    heavyHarvest:'harvester', fusion2:'fusion', entangle:'quantum', plasma2:'plasma', selfheal:'nanites'
+  };
+  function recherche(id) {
+    if (id === 'gloves') return art('research', 'room-art');
+    return salle(ateliers[id] || (DS.ROOMS[id] ? id : 'atelier'), 'room-art');
+  }
+
+  // Lancer le décodage des seules destinations accessibles lorsque le menu est ouvert.
+  const apercus = new Map();
+  function anticiper(tabs) {
+    const connexion = navigator.connection;
+    if (connexion?.saveData || /2g/.test(connexion?.effectiveType)) return;
+    for (const {id} of tabs) {
+      if (!rooms.includes(id)) continue;
+      const fichier = frames[id][0];
+      if (apercus.has(fichier)) continue;
+      const image = new Image();
+      image.fetchPriority = 'low';
+      image.decoding = 'async';
+      image.src = 'assets/arche/' + fichier + '.webp';
+      apercus.set(fichier, image);
+      image.decode().catch(() => apercus.delete(fichier));
+    }
+  }
   function art(name, cls = '') {
     const [file, x, y, w, h] = frames[name];
-    const [width, height] = file === 'pont' ? [898, 1751] : [1254, 1254];
+    const [width, height] = file === 'pont' ? [898, 1751] : file === 'salles' ? [1122, 1402] : [1254, 1254];
     const box = document.createElement('span'), plate = document.createElement('span');
     box.className = 'illustration ' + cls;
     box.setAttribute('aria-hidden', 'true');
@@ -98,5 +174,5 @@
       ] });
     };
   }
-  DS.arche = { art, bindProfile };
+  DS.arche = { art, salle, recherche, anticiper, chargerSalles, peindreSalles, bindProfile };
 })(window.DS);

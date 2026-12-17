@@ -960,6 +960,8 @@
 
     const cv = F.render();
     const cvHD = finitionHD(cv, bx, by, bodyW, bodyH, roomRects, engines);
+    DS.arche?.peindreSalles(cv, roomRects, 1);
+    DS.arche?.peindreSalles(cvHD, roomRects, 2);
     const P = 1, sh = (o) => o && Object.assign({}, o, { x: o.x + P, y: o.y + P });
     const blink = A.blink.map((l, i) => Object.assign({}, l, { x: l.x + P, y: l.y + P, p: (i * 1.7) % 6.28 }));
     for (let i = 0; i < A.lights.length; i += 3) blink.push({ x: A.lights[i][0] + P, y: A.lights[i][1] + P, c: '#ff9a2e', p: i * 0.3 });

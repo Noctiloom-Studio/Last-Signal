@@ -1242,7 +1242,7 @@ body .mobile-nav .nav-btn, .game-shell .mobile-nav .nav-btn { font-size:11px; }
 @media (min-width:600px) {
   body::before {
     background:linear-gradient(90deg,#030a16a6,#040b19fa 49%,#040b19a6),
-      linear-gradient(#060f2088,#040818bb),var(--panorama,url("../assets/fond-terra-1.png")) center/cover #070f1c;
+      linear-gradient(#060f2088,#040818bb),var(--panorama,url("../assets/panoramas/fond-terra-1.webp")) center/cover #070f1c;
   }
   body .game-shell {
     width:min(550px,65dvh); height:min(960px,100dvh - 24px);

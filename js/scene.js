@@ -261,7 +261,7 @@
 
 
   // ------------------------------------------------------------------ décors approuvés
-  // Deux couches peintes pour chaque secteur, en PNG locaux et sans dépendance.
+  // Panoramas WebP, avec les PNG originaux en secours.
   // Le ciel procédural sert exclusivement de secours en cas d'échec de chargement.
   const scriptDecor = typeof document !== 'undefined' ? document.currentScript : null;
   const dossierDecor = scriptDecor && scriptDecor.src
@@ -386,10 +386,12 @@
             resultat[cle] = panoramique;
           }
         };
+        const base = 'fond-' + type + suffixe + '-' + i;
         photo.onerror = function () {
-          if (obligatoire) resultat.echec = true;
+          if (photo.src.endsWith('.webp')) photo.src = dossierDecor + base + '.png';
+          else if (obligatoire) resultat.echec = true;
         };
-        photo.src = dossierDecor + 'fond-' + type + suffixe + '-' + i + '.png';
+        photo.src = dossierDecor + (suffixe ? base + '.png' : 'panoramas/' + base + '.webp');
       }
     }
     chargerPaire('', 'canvas', true);
@@ -403,7 +405,7 @@
     const W = 720, H = 320, seed = 11 + sector * 7;
     const art = chargerDecor(info.planet);
     if (!art.echec) {
-      // Le PNG remplit le fond dès son chargement : inutile de générer
+      // Le panorama remplit le fond dès son chargement : inutile de générer
       // les anciennes nébuleuses et planètes pendant l'attente.
       const ciel = canvas(W, H), ctx = ciel.getContext('2d');
       ctx.fillStyle = cielSecteur[info.planet] || '#080d1a';
@@ -418,7 +420,7 @@
         lueurs: lueursDecor(info.planet, seed),
         special: theme.special || null, kinds: theme.objects };
     }
-    // Secours procédural si le chargement du PNG a réellement échoué.
+    // Secours procédural si le chargement du panorama a réellement échoué.
     // ciel profond
     const deep = canvas(W, H), dctx = deep.getContext('2d');
     const img = dctx.createImageData(W, H), D = img.data;

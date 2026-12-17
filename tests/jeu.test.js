@@ -312,6 +312,10 @@ test('ARCHE-09 : chaque salle, raccourci et poste possède une illustration loca
     style: {}, setAttribute() {}, append(enfant) { this.enfant = enfant; }
   }) };
   vm.runInNewContext(lire('js', 'arche.js'), { window: { DS }, document });
+  for (const module of DS.MODULES) {
+    const salle = DS.arche.art('salle-' + module.room);
+    assert.match(salle.enfant.style.backgroundImage, /salles\.webp/, module.name);
+  }
   const noms = ['core', 'scan', 'drill', 'repair', 'vital', 'menu', 'cargo',
     'solar', 'drone', 'collector', 'gloves', 'wrecks', 'beacon', 'cloud'];
   for (const { id } of DS.TABS) {
@@ -326,4 +330,15 @@ test('ARCHE-09 : chaque salle, raccourci et poste possède une illustration loca
     assert.doesNotMatch(backgroundPosition, /NaN|Infinity/, nom);
   }
   assert.ok(existe('assets', 'arche', 'pilotes.webp'));
+});
+
+test('ARCHE-09 : planches, titre et deux tuiles WebP pour chaque panorama', () => {
+  const fichiers = ['arche/icones', 'arche/salles', 'title/reborn'];
+  for (const nom of fs.readdirSync(path.join(racine, 'assets'))) {
+    if (/^fond-[a-z]+-[12]\.png$/.test(nom)) fichiers.push('panoramas/' + nom.slice(0, -4));
+  }
+  for (const nom of fichiers) {
+    const data = fs.readFileSync(path.join(racine, 'assets', nom + '.webp'));
+    assert.equal(data.toString('ascii', 8, 12), 'WEBP', nom);
+  }
 });

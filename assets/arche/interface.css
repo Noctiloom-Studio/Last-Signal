@@ -259,3 +259,19 @@
  #game-shell #modal-box .choice { padding:7px; }
  #game-shell #modal-box .choice .pill { font-size:11px; }
 }
+
+/* Même équipement sur le pont, dans les fiches et dans les raccourcis. */
+#game-shell img.px { image-rendering:auto; }
+#game-shell #main .actions img.act-icon { width:auto; max-width:76%; object-fit:contain; flex:none; }
+#game-shell .salle { background-size:cover; background-position:center; }
+#game-shell .salle > span { image-rendering:auto; }
+#game-shell .goal-thumb .salle { clip-path:var(--trim); }
+#game-shell .thumbnails .salle { inset:4px; }
+#game-shell .salle.room-art > span + span { display:none; }
+@container (min-aspect-ratio: 6/5) {
+ #game-shell .salle.room-art > span:first-child { filter:blur(6px) brightness(.42); }
+ #game-shell .salle.room-art > span + span {
+  display:block; height:106%; width:auto!important;
+  mask-image:linear-gradient(to right,transparent,#000 6% 94%,transparent);
+ }
+}
