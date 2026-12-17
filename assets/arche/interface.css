@@ -24,6 +24,13 @@
 #game-shell #sector-card { display:none; }
 #game-shell .tool-btn { background:var(--metal); box-shadow:var(--edge); border:1px solid #718094; }
 #game-shell .tool-btn img { width:30px; height:30px; }
+#game-shell #mail-btn.ping { animation:none; border-color:#ffbc53; }
+#game-shell #mail-btn .badge { top:2px; right:2px; display:grid; place-items:center; padding:0; z-index:1; }
+#game-shell #toasts { grid-template-columns:minmax(0,1fr); }
+#game-shell #toasts .toast { min-width:0; overflow-wrap:anywhere; text-wrap:pretty; }
+@media(prefers-reduced-motion:reduce) {
+ #game-shell #toasts .toast { animation:none; }
+}
 #game-shell #res-bar { display:flex; gap:0; background:#060d16; clip-path:var(--trim); border:1px solid #596577; box-shadow:var(--edge); padding:0 3px; }
 #game-shell #res-bar .res { flex-direction:row; min-height:42px; gap:4px; background:transparent; border:0; border-right:1px solid #3c4656; box-shadow:none; clip-path:none; padding:0 2px; }
 #game-shell #res-bar .res.low { background:#431721; }
@@ -114,9 +121,15 @@
 #game-shell #main .act b { font:700 clamp(12px,3.55cqw,18px)/1.1 var(--font-px); color:#fff8e9; }
 #game-shell #main .act small { font:600 clamp(11px,2.85cqw,13px)/1.1 var(--font-ui); padding:1px 2px; }
 #game-shell #main .act:disabled :is(b,small) { color:#abbbcc; }
-#game-shell #main .actions .act.main { grid-area:salvage; flex-direction:column; padding:0; background:none; border:none; box-shadow:none; }
-#game-shell .act.main .reactor { position:relative; inset:auto; width:auto; height:72%; max-width:100%; aspect-ratio:1.07; border-radius:47%; background:#2b1d0d; box-shadow:0 0 8px #f68716aa; }
+#game-shell #main .actions .act.main { grid-area:salvage; display:grid; grid-template-rows:minmax(0,1fr) auto; grid-template-columns:minmax(0,1fr); padding:0; background:none; border:none; box-shadow:none; }
+/* Laisser le libellé prendre sa hauteur puis inscrire le disque et son rebond dans l'espace restant. */
+.reactor-slot { container-type:size; align-self:stretch; display:grid; place-items:center; }
+#game-shell .act.main .reactor { position:relative; inset:auto; width:min(96cqw,96cqh); height:auto; aspect-ratio:1; border-radius:50%; background:#2b1d0d; box-shadow:0 0 8px #f68716aa; }
 #game-shell .reactor .illustration { position:absolute; inset:0; }
+/* Sur la planche, le libellé recouvre le bas du métal. Refermer la couronne avec son arc supérieur. */
+#game-shell .reactor .illustration > span::after {
+ content:""; position:absolute; inset:0; background:inherit; transform:scaleY(-1); clip-path:inset(0 0 72% 0);
+}
 #game-shell .reactor i { inset:12%; opacity:.6; mask:radial-gradient(transparent 52%,black 54% 60%,transparent 62%); }
 #game-shell .reactor::after { inset:25%; background:none; box-shadow:0 0 12px #fff780,inset 0 0 6px #fff780; }
 #game-shell .act.main .a-txt { width:100%; background:linear-gradient(#493322,#181311); border:1px solid #d9903b; box-shadow:inset 0 -3px #b96819; padding:5px 0; gap:0; clip-path:var(--trim); }

@@ -270,6 +270,7 @@
     if (!mail.querySelector('img')) mail.prepend(img('mail'));
     const badge = mail.querySelector('.badge');
     badge.textContent = '1';
+    B.attr(mail, 'aria-label', () => s.event.pending ? 'Transmissions · 1 en attente' : 'Transmissions');
     B.hide(badge, () => !s.event.pending);
     B.cls(mail, 'ping', () => !!s.event.pending);
     mail.onclick = () => ui.openEvent();
@@ -476,7 +477,8 @@
     for (const a of ACTIONS) {
       const sub = h('small'), cd = h('i', { class: 'cd' });
       const btn = h('button', { class: 'act' + (a.main ? ' main' : ''), type: 'button', 'aria-label': a.name, onclick: () => ui.doAction(a.id) },
-        a.main ? h('span', { class: 'reactor', 'aria-hidden': 'true' }, art('core'), h('i')) : art(a.id, 'act-icon'),
+        a.main ? h('span', { class: 'reactor-slot', 'aria-hidden': 'true' },
+          h('span', { class: 'reactor' }, art('core'), h('i'))) : art(a.id, 'act-icon'),
         h('span', { class: 'a-txt' }, h('b', null, ({scan:'Scanner',drill:'Forer',repair:'Réparer',vital:'Synthèse',salvage:'Récupérer'}[a.id] || a.name)), sub),
         h('kbd', null, a.key), a.cd ? cd : null);
       btn.dataset.action = a.id;
@@ -1292,6 +1294,9 @@
   guardPortrait();
 
   ui.init = function (s) {
+    clearTimeout(toastTimer);
+    pendingToasts.length = 0;
+    $('toasts').replaceChildren();
     if (!ui.topWatched) { ui.topWatched = true; watchTopHeight(); }
     ui.s = s;
     DS.settings.notation = s.settings.notation;
@@ -1326,16 +1331,29 @@
   };
 
   // ------------------------------------------------------------------ retours visuels
-  DS.on('toast', (msg, type) => {
+  // Une seule bannière à la fois pour ne pas recouvrir le pont. Les alertes passent en priorité.
+  const pendingToasts = [];
+  let toastTimer;
+  function showNextToast() {
+    clearTimeout(toastTimer);
     const box = $('toasts');
-    if (!box) return;
-    // Un message identique déjà affiché n'est pas empilé : son minuteur repart.
-    const same = [...box.children].find(n => n.textContent === msg);
-    if (same) { clearTimeout(same._tm); same._tm = setTimeout(() => same.remove(), 3200); return; }
-    const t = h('div', { class: 'toast ' + (type || ''), role: type === 'error' ? 'alert' : null }, msg);
-    box.append(t);
-    while (box.children.length > 3) box.firstChild.remove();
-    t._tm = setTimeout(() => t.remove(), 3200);
+    box.replaceChildren();
+    if (!pendingToasts.length) return;
+    const {msg, type} = pendingToasts.shift();
+    box.append(h('div', {class:'toast ' + type, role:type === 'error' ? 'alert' : null}, msg));
+    toastTimer = setTimeout(showNextToast, 2800);
+  }
+  DS.on('toast', (msg, type = '') => {
+    const current = $('toasts').firstElementChild;
+    if (current?.textContent === msg || pendingToasts.some(t => t.msg === msg)) return;
+    if (type === 'error') {
+      pendingToasts.unshift({msg, type});
+      showNextToast();
+      return;
+    }
+    if (pendingToasts.length >= 2) pendingToasts.shift();
+    pendingToasts.push({msg, type});
+    if (!current) showNextToast();
   });
   DS.on('float', (text, kind, bonus) => {
     if (ui.tab !== 'ship') return;
@@ -1364,7 +1382,7 @@
         ]);
       }
       if (resource === 'metal') pulse($('main').querySelector('.reactor'), [
-        { transform: 'scale(.84)' }, { transform: 'scale(1.09)' }, { transform: 'scale(1)' }
+        { transform: 'scale(.90)' }, { transform: 'scale(1.04)' }, { transform: 'scale(1)' }
       ]);
       if (layer.childElementCount >= 8) layer.firstChild.remove();
       layer.append(f);

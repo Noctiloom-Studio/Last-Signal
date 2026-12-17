@@ -48,6 +48,7 @@ Une ligne par travail terminé, la plus récente en haut.
 
 | Date | Qui | Travail | Vérifié | Non vérifié |
 | --- | --- | --- | --- | --- |
+| 17 déc. 2026 | ChatGPT | evo · Réacteur rond, couronne complète et rebond contenu. Pastille de messagerie repositionnée, notifications successives et alertes prioritaires. | Chromium sur l’aperçu, 7 formats de 320×568 à 1280×800 dont 360×666, 12 appuis, lecture de transmission, messages longs et doublons. 26 tests, simulation et compilation. | Téléphones physiques, Safari et Firefox. |
 | 17 déc. 2026 | ChatGPT | evo · Intégration de la maquette ARCHE-09 au jeu. Profil de session, pont tactile et salles en pixel art HD, menu illustré, fiches et historique. Aucun changement de sauvegarde ou de mécanique. | 26 tests Node, contrôle graphique, simulation, compilation, Chromium de 320×568 à 1280×800. Achats, affectations, sonde, spécimen. Progression avancée simulée. | Appareils physiques, Safari, Firefox et partie complète. Les longues fenêtres de détail peuvent défiler. |
 | 17 déc. 2026 | ChatGPT | evo · Réacteur animé, secteur et jour sur le pont, jauges segmentées, panneaux métalliques et gains illustrés | Chromium, mouvement réduit, achat et tests Node | Appareils physiques |
 | 17 déc. 2026 | ChatGPT | evo · Cadre portrait centré comme Aetherium sur les trois supports, décor latéral du secteur, commandes en relief et gains illustrés | Chromium, tests Node et simulation | Appareils physiques |
