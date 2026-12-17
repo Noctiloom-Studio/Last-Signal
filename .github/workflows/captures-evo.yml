@@ -1,0 +1,40 @@
+name: Captures EVO (recette ponctuelle)
+on:
+  push:
+    branches: [captures-evo]
+    paths: ['.github/workflows/captures-evo.yml', 'tools/captures-evo.cjs']
+permissions:
+  contents: write
+jobs:
+  captures:
+    if: github.ref == 'refs/heads/captures-evo'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Installer Chromium et Playwright dans un répertoire temporaire
+        run: |
+          npm install --prefix /tmp/ls-captures --no-package-lock --ignore-scripts playwright@1.51.1
+          /tmp/ls-captures/node_modules/.bin/playwright install --with-deps chromium
+      - name: Capturer le vrai jeu avec une partie de recette isolée
+        env:
+          NODE_PATH: /tmp/ls-captures/node_modules
+        run: node tools/captures-evo.cjs
+      - name: Conserver les captures uniquement sur la branche de recette
+        run: |
+          test "$GITHUB_REF" = refs/heads/captures-evo
+          git config user.name "Noctiloom Studio"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/captures-evo/*.png docs/captures-evo/README.md
+          if ! git diff --cached --quiet; then
+            git commit -m "Captures authentiques de Last Signal EVO"
+            git push origin HEAD:refs/heads/captures-evo
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: last-signal-captures-evo
+          path: docs/captures-evo/
+          retention-days: 1
